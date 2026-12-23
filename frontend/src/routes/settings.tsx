@@ -18,10 +18,10 @@ export const Route = createFileRoute("/settings")({
 });
 
 const themePresets: ReadonlyArray<{ name: string; primary: string; accent: string }> = [
-  { name: "Cobalt Titanium", primary: "oklch(0.72 0.14 220)", accent: "oklch(0.68 0.14 190)" },
-  { name: "Crimson Red", primary: "oklch(0.65 0.22 25)", accent: "oklch(0.70 0.18 45)" },
-  { name: "Emerald Green", primary: "oklch(0.72 0.18 150)", accent: "oklch(0.70 0.15 180)" },
-  { name: "Amber Ochre", primary: "oklch(0.75 0.18 80)", accent: "oklch(0.70 0.15 60)" },
+  { name: "Archival Brass", primary: "oklch(0.76 0.155 68)", accent: "oklch(0.70 0.11 200)" },
+  { name: "Steel Teal", primary: "oklch(0.70 0.11 200)", accent: "oklch(0.76 0.155 68)" },
+  { name: "Botanical Green", primary: "oklch(0.70 0.14 155)", accent: "oklch(0.70 0.11 200)" },
+  { name: "Vermilion Ink", primary: "oklch(0.63 0.19 25)", accent: "oklch(0.76 0.155 68)" },
 ];
 
 function ProfileSection() {
@@ -102,41 +102,51 @@ function AppearanceSection() {
       {/* Mode choice */}
       <div className="mb-4">
         <Label className="text-xs font-mono text-muted-foreground uppercase">Display Mode</Label>
-        <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono text-xs">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 font-mono text-xs" role="group" aria-label="Theme mode">
           <button
-            className={`p-2.5 rounded-sm border ${mode === "dark" ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"} flex items-center justify-center gap-2`}
+            type="button"
+            aria-pressed={mode === "dark"}
+            className={`p-2.5 rounded-sm border ${mode === "dark" ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"} flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
             onClick={() => handleModeChange("dark")}
           >
-            <Moon className="h-3.5 w-3.5" />
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Dark Workstation</span>
-            {mode === "dark" && <Check className="h-3.5 w-3.5 ml-auto text-primary" />}
+            {mode === "dark" && <Check className="h-3.5 w-3.5 ml-auto text-primary" aria-hidden="true" />}
           </button>
           <button
-            className={`p-2.5 rounded-sm border ${mode === "light" ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"} flex items-center justify-center gap-2`}
+            type="button"
+            aria-pressed={mode === "light"}
+            className={`p-2.5 rounded-sm border ${mode === "light" ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"} flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
             onClick={() => handleModeChange("light")}
           >
-            <Sun className="h-3.5 w-3.5" />
-            <span>Light Terminal</span>
-            {mode === "light" && <Check className="h-3.5 w-3.5 ml-auto text-primary" />}
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Light Paper</span>
+            {mode === "light" && <Check className="h-3.5 w-3.5 ml-auto text-primary" aria-hidden="true" />}
           </button>
         </div>
       </div>
 
       {/* Preset choice */}
       <div>
-        <Label className="text-xs font-mono text-muted-foreground uppercase">Tactical Color Preset</Label>
-        <div className="mt-1.5 grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-xs">
-          {themePresets.map(({ name }) => {
+        <Label className="text-xs font-mono text-muted-foreground uppercase">Accent Preset</Label>
+        <div className="mt-1.5 grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-xs" role="group" aria-label="Accent color preset">
+          {themePresets.map(({ name, primary, accent }) => {
             const active = theme.preset === name;
             return (
               <button
                 key={name}
-                className={`p-2.5 rounded-sm border text-left ${active ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"}`}
+                type="button"
+                aria-pressed={active}
+                className={`p-2.5 rounded-sm border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? "border-primary bg-primary/10 text-foreground font-bold" : "border-border bg-surface-2 text-muted-foreground"}`}
                 onClick={() => handleSelectPreset(name)}
               >
-                <div className="flex items-center justify-between">
-                  <span>{name}</span>
-                  {active && <Check className="h-3 w-3 text-primary" />}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate">{name}</span>
+                  {active && <Check className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />}
+                </div>
+                <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: primary }} />
+                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: accent }} />
                 </div>
               </button>
             );
@@ -149,35 +159,31 @@ function AppearanceSection() {
 
 function NotificationsSection() {
   const { prefs, toggle } = useNotificationPrefs();
-  const [notificationsEnabled, setNotificationsEnabled] = useState(prefs.investigationUpdates);
 
   const handleToggle = () => {
-    const newState = !notificationsEnabled;
-    setNotificationsEnabled(newState);
-    if (prefs.investigationUpdates !== newState) {
-      toggle("investigationUpdates");
-    }
-    toast.info(newState ? "Telemetry alerts enabled" : "Telemetry alerts muted");
+    const next = !prefs.investigationUpdates;
+    toggle("investigationUpdates");
+    toast.info(next ? "In-app notifications enabled" : "In-app notifications muted");
   };
 
   return (
     <Card className="p-4 border-border bg-surface rounded-md">
       <div className="flex items-center gap-2 pb-2 border-b border-border/60 mb-3">
         <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Alert Preferences</h3>
+        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Notification Preferences</h3>
       </div>
       
       <div className="flex items-center justify-between p-3 rounded-sm bg-surface-2 border border-border">
         <div>
-          <div className="text-xs font-semibold text-foreground font-sans">Execution & System Alerts</div>
+          <div className="text-xs font-semibold text-foreground font-sans">In-App Investigation Notifications</div>
           <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
-            Receive real-time push events when connector runs finish or fail
+            Show local in-app updates when investigation actions complete or fail
           </div>
         </div>
         <Switch
-          checked={notificationsEnabled}
+          checked={prefs.investigationUpdates}
           onCheckedChange={handleToggle}
-          aria-label="Toggle notifications"
+          aria-label="Toggle in-app notifications"
         />
       </div>
     </Card>
@@ -187,8 +193,8 @@ function NotificationsSection() {
 function Settings() {
   return (
     <AppShell 
-      title="System Preferences" 
-      subtitle="Configure analyst account settings, workstation theme, and telemetry alerts"
+      title="Settings" 
+      subtitle="Account details, workspace theme, and in-app notification preferences"
     >
       <div className="max-w-3xl space-y-3">
         <ProfileSection />

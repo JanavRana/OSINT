@@ -91,11 +91,11 @@ function New() {
       title="Create Case Intake"
       subtitle="Provision a new investigation record and seed target identifiers"
       actions={
-        <Link to="/investigations">
-          <Button variant="ghost" size="sm" className="gap-1 text-xs font-mono">
-            <ArrowLeft className="h-3.5 w-3.5" /> BACK
-          </Button>
-        </Link>
+        <Button asChild variant="ghost" size="sm" className="gap-1 text-xs font-mono">
+          <Link to="/investigations">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back
+          </Link>
+        </Button>
       }
     >
       <div className="max-w-2xl mx-auto">
@@ -112,9 +112,9 @@ function New() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs font-mono text-muted-foreground uppercase">Severity Level</Label>
+              <Label htmlFor="severity-select" className="text-xs font-mono text-muted-foreground uppercase">Severity Level</Label>
               <Select value={severity} onValueChange={(v) => setSeverity(v as Severity)}>
-                <SelectTrigger className="mt-1 bg-surface-2 border-border text-xs h-8"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="severity-select" className="mt-1 bg-surface-2 border-border text-xs h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="critical">Critical</SelectItem>
                   <SelectItem value="high">High</SelectItem>
@@ -124,14 +124,14 @@ function New() {
               </Select>
             </div>
             <div>
-              <Label className="text-xs font-mono text-muted-foreground uppercase">Seed Entity Type</Label>
+              <Label htmlFor="seed-type-select" className="text-xs font-mono text-muted-foreground uppercase">Seed Entity Type</Label>
               <Select value={seedType} onValueChange={(v) => { setSeedType(v as IdentifierType); setIsSeedTypeManuallySet(true); }}>
-                <SelectTrigger className="mt-1 bg-surface-2 border-border text-xs h-8"><SelectValue /></SelectTrigger>
+                <SelectTrigger id="seed-type-select" className="mt-1 bg-surface-2 border-border text-xs h-9"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="email">Email</SelectItem>
                   <SelectItem value="domain">Domain</SelectItem>
                   <SelectItem value="username">Username</SelectItem>
-                  <SelectItem value="wallet">Wallet</SelectItem>
+                  <SelectItem value="wallet">Wallet (BTC / ETH / SOL)</SelectItem>
                   <SelectItem value="phone">Phone</SelectItem>
                   <SelectItem value="ip">IP Address</SelectItem>
                   <SelectItem value="mac">MAC / BSSID Address</SelectItem>
@@ -142,13 +142,17 @@ function New() {
 
           <div>
             <Label htmlFor="seeds" className="text-xs font-mono text-muted-foreground uppercase">Seed Identifiers (one per line)</Label>
-            <Textarea id="seeds" rows={4} value={seeds} onChange={(e) => setSeeds(e.target.value)} placeholder="j.doe@protonmail.com&#10;secure-login-verify.io" className="mt-1 bg-surface-2 border-border font-mono text-xs p-2.5" />
+            <Textarea id="seeds" rows={4} value={seeds} onChange={(e) => setSeeds(e.target.value)} placeholder="j.doe@example.com&#10;example.org" className="mt-1 bg-surface-2 border-border font-mono text-xs p-2.5" />
           </div>
 
           <div>
-            <Label htmlFor="notes" className="text-xs font-mono text-muted-foreground uppercase">Analyst Notes & Context</Label>
-            <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Investigator context, mandates, TLP classification..." className="mt-1 bg-surface-2 border-border text-xs p-2.5" />
+            <Label htmlFor="notes" className="text-xs font-mono text-muted-foreground uppercase">Investigation Notes</Label>
+            <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Scope, research context, or case reference notes…" className="mt-1 bg-surface-2 border-border text-xs p-2.5" />
           </div>
+
+          <p className="text-[11px] text-muted-foreground">
+            IntelWeave queries publicly accessible information only. No mailbox login, password verification, or private-account access is performed.
+          </p>
 
           {create.error && (
             <div role="alert" className="text-xs font-mono text-destructive bg-destructive/10 border border-destructive/30 rounded-sm p-2">

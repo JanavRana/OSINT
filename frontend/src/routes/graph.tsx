@@ -93,21 +93,7 @@ function GraphNodeIcon({
     }
   }
 
-  // Verify domain exists in brand registry to avoid Google's default white globe icon
-  const isKnownBrand = domain ? Boolean(getBrand(domain) || PLATFORM_BRANDS[domain]) : false;
-
-  if (domain && isKnownBrand && !errored) {
-    return (
-      <img
-        src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
-        alt=""
-        aria-hidden="true"
-        className={cn("object-contain rounded-sm shrink-0", className)}
-        onError={() => setErrored(true)}
-      />
-    );
-  }
-
+  // Avoid external favicon requests so investigated domains are never leaked to third parties.
   return <DefaultIcon className={className} aria-hidden="true" />;
 }
 
@@ -244,7 +230,7 @@ function GraphCanvas({
     >
       <defs>
         <marker id="arrowhead" markerWidth="3" markerHeight="2" refX="2.8" refY="1" orient="auto" markerUnits="strokeWidth">
-          <polygon points="0 0, 3 1, 0 2" fill="oklch(0.72 0.14 220)" opacity="0.8" />
+          <polygon points="0 0, 3 1, 0 2" fill="var(--primary)" opacity="0.8" />
         </marker>
       </defs>
       {edges.map((e, i) => {
@@ -271,13 +257,13 @@ function GraphCanvas({
 
         return (
           <path
-            key={i}
+            key={`${e.from}-${e.to}-${e.kind}`}
             d={d}
             fill="none"
-            stroke={active || highlighted ? "oklch(0.72 0.14 220)" : "oklch(0.30 0.015 255)"}
-            strokeWidth={active || highlighted ? 0.35 : 0.2}
+            stroke={active || highlighted ? "var(--primary)" : "var(--border)"}
+            strokeWidth={active || highlighted ? 0.35 : 0.22}
             strokeDasharray={active ? "0" : "2 2"}
-            opacity={lowerQ && !matchingIds.has(e.from) && !matchingIds.has(e.to) ? 0.15 : 0.7}
+            opacity={lowerQ && !matchingIds.has(e.from) && !matchingIds.has(e.to) ? 0.15 : 0.85}
             markerEnd="url(#arrowhead)"
             className="pointer-events-auto cursor-pointer transition-opacity"
             onClick={() => onSelect({ node: null, edge: e })}

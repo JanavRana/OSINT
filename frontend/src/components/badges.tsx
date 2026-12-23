@@ -16,7 +16,6 @@ export function StatusBadge({ status }: { status: BadgeStatus }) {
       cls: "bg-primary/10 text-primary border-primary/40",
       dot: "bg-primary",
       animate: true,
-      glow: "shadow-[0_0_8px_var(--color-primary,#60a5fa)]/30",
     },
     completed: {
       label: "COMPLETED",
@@ -27,7 +26,6 @@ export function StatusBadge({ status }: { status: BadgeStatus }) {
       label: "PENDING",
       cls: "bg-warning/10 text-warning border-warning/40",
       dot: "bg-warning",
-      animate: true,
     },
     failed:    {
       label: "FAILED",
@@ -44,7 +42,6 @@ export function StatusBadge({ status }: { status: BadgeStatus }) {
       cls: "bg-primary/10 text-primary border-primary/40",
       dot: "bg-primary",
       animate: true,
-      glow: "shadow-[0_0_8px_var(--color-primary,#60a5fa)]/30",
     },
     queued:    {
       label: "QUEUED",
@@ -61,12 +58,13 @@ export function StatusBadge({ status }: { status: BadgeStatus }) {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5",
-        "text-[10px] font-mono font-semibold tracking-wider transition-all duration-300",
+        "text-[11px] font-mono font-semibold tracking-wider transition-colors",
         m.cls,
         m.glow,
       )}
     >
       <span
+        aria-hidden="true"
         className={cn(
           "h-1.5 w-1.5 rounded-full shrink-0",
           m.dot,
@@ -85,8 +83,8 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
       dot: "bg-destructive",
     },
     high: {
-      cls: "bg-orange-500/15 text-orange-400 border-orange-500/40",
-      dot: "bg-orange-400",
+      cls: "bg-high/15 text-high border-high/40",
+      dot: "bg-high",
     },
     medium: {
       cls: "bg-warning/15 text-warning border-warning/40",
@@ -94,7 +92,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
     },
     low: {
       cls: "bg-muted/80 text-muted-foreground border-border",
-      dot: "bg-muted-foreground/50",
+      dot: "bg-muted-foreground/60",
     },
   };
   const m = map[severity];
@@ -102,11 +100,11 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5",
-        "text-[9px] font-mono font-bold uppercase tracking-widest",
+        "text-[11px] font-mono font-semibold uppercase tracking-wider",
         m.cls,
       )}
     >
-      <span className={cn("h-1 w-1 rounded-full shrink-0", m.dot)} />
+      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full shrink-0", m.dot)} />
       {severity}
     </span>
   );

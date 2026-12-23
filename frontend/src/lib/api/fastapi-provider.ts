@@ -41,7 +41,6 @@ import {
   mapTimelineResponse,
 } from "./mappers";
 import {
-  graphFixture,
   identityProfileFixture,
 } from "./mock-fixtures";
 
@@ -188,10 +187,9 @@ class FastAPIDataProvider implements DataProvider {
   }
 
   async getGraph(investigationId?: string): Promise<GraphData> {
-    if (!investigationId) return graphFixture;
-    try {
-      const identifiers = await this.listIdentifiers(investigationId);
-      if (!identifiers || identifiers.length === 0) return graphFixture;
+    if (!investigationId) return { nodes: [], edges: [] };
+    const identifiers = await this.listIdentifiers(investigationId);
+    if (!identifiers || identifiers.length === 0) return { nodes: [], edges: [] };
 
       const typeMap: Record<string, import("@/types/domain").GraphNodeType> = {
         email: "email",
@@ -285,9 +283,6 @@ class FastAPIDataProvider implements DataProvider {
       }
 
       return { nodes, edges };
-    } catch {
-      return graphFixture;
-    }
   }
 
   // =========================================================================

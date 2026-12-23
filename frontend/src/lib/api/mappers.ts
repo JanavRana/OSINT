@@ -5,6 +5,7 @@
  * domain types and remain decoupled from backend response shapes.
  */
 
+import { normalizeConfidence } from "@/lib/format";
 import type {
   Investigation,
   InvestigationStatus,
@@ -233,10 +234,12 @@ export function mapInvestigation(
     target: seed?.value ?? "",
     seedType: seed ? mapBackendIdentifierType(seed.type) : undefined,
     status: mapInvestigationStatus(backend.status),
-    severity: "medium", // Default until backend supports it
+    severity: "medium", // Fallback for compatibility; hidden when hasSeverity is false
+    hasSeverity: false,
     progress: backend.status === "completed" ? 100 : backend.status === "running" ? 50 : 0,
-    identifiers: 0, // Will be populated from the identifiers endpoint
-    connectors: 0,  // Will be populated from the connectors endpoint
+    identifiers: 0, // Not returned by list/detail endpoint; hidden when hasCounts is false
+    connectors: 0,  // Not returned by list/detail endpoint; hidden when hasCounts is false
+    hasCounts: false,
     createdAt: backend.created_at,
     updatedAt: backend.updated_at,
     owner: "You",  // Default until backend supports users
@@ -364,29 +367,29 @@ export function deriveDashboardStats(
       label: "Total Investigations",
       value: total,
       delta: `${total} tracked`,
-      trend: "up",
+      trend: "neutral",
       tone: "cyan",
     },
     {
-      label: "Running",
+      label: "In Progress",
       value: running,
-      delta: `${running} in progress`,
-      trend: "up",
+      delta: `${running} active or pending`,
+      trend: "neutral",
       tone: "violet",
     },
     {
       label: "Completed",
       value: completed,
-      delta: `${completed} closed`,
-      trend: "up",
-      tone: "warning",
+      delta: `${completed} finished`,
+      trend: "neutral",
+      tone: "success",
     },
     {
       label: "Failed",
       value: failed,
-      delta: failed === 0 ? "no failures" : `${failed} to review`,
-      trend: failed === 0 ? "down" : "warn",
-      tone: "danger",
+      delta: failed === 0 ? "no failures" : failed === 1 ? "1 to review" : `${failed} to review`,
+      trend: failed === 0 ? "neutral" : "warn",
+      tone: failed === 0 ? "neutral" : "danger",
     },
   ];
 }
@@ -419,6 +422,7 @@ interface BackendConnectorResultRead {
   status: string;
   hits: number;
   runtime: string;
+  error_message?: string | null;
 }
 
 interface BackendConnectorResultListResponse {
@@ -450,7 +454,7 @@ export function mapIdentifierList(
     id: item.id,
     type: (item.type || "domain") as Identifier["type"],
     value: item.value,
-    confidence: item.confidence,
+    confidence: normalizeConfidence(item.confidence),
     sources: item.sources,
     firstSeen: item.first_seen,
     profileUrl: item.profile_url ?? undefined,
@@ -469,5 +473,6 @@ export function mapConnectorResultList(
     status: mapConnectorRunStatus(item.status),
     hits: item.hits,
     runtime: item.runtime,
+    errorMessage: item.error_message ?? undefined,
   }));
 }

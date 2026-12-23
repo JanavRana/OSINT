@@ -52,10 +52,10 @@ export interface ThemeSettings {
 }
 
 const THEME_DEFAULT: ThemeSettings = { 
-  preset: "Cyan · Violet",
+  preset: "Archival Brass",
   mode: "dark",
-  primaryColor: "oklch(0.82 0.17 195)",
-  accentColor: "oklch(0.65 0.24 295)",
+  primaryColor: "oklch(0.76 0.155 68)",
+  accentColor: "oklch(0.70 0.11 200)",
 };
 
 // ─── Connector Prefs ────────────────────────────────────────────────────────
@@ -117,9 +117,11 @@ export function useNotificationPrefs() {
 }
 
 export function useThemeSettings() {
-  const [theme, setThemeState] = useState<ThemeSettings>(() =>
-    readStorage("axiom_theme", THEME_DEFAULT)
-  );
+  const [theme, setThemeState] = useState<ThemeSettings>(() => {
+    const current = readStorage<ThemeSettings | null>("intelweave_theme", null);
+    if (current) return { ...THEME_DEFAULT, ...current };
+    return readStorage("axiom_theme", THEME_DEFAULT);
+  });
 
   // Apply theme to document on mount and when theme changes
   useEffect(() => {
@@ -150,13 +152,13 @@ export function useThemeSettings() {
 
   const setPreset = useCallback((preset: string, primaryColor: string, accentColor: string) => {
     const next = { ...theme, preset, primaryColor, accentColor };
-    writeStorage("axiom_theme", next);
+    writeStorage("intelweave_theme", next);
     setThemeState(next);
   }, [theme]);
 
   const setMode = useCallback((mode: "light" | "dark") => {
     const next = { ...theme, mode };
-    writeStorage("axiom_theme", next);
+    writeStorage("intelweave_theme", next);
     setThemeState(next);
   }, [theme]);
 

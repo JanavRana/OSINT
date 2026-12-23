@@ -26,9 +26,10 @@ function useCountdown(active: boolean) {
     const id = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
   }, [active]);
+  const reset = useCallback(() => setSeconds(300), []);
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
-  return { display: `${mm}:${ss}`, expired: seconds === 0 };
+  return { display: `${mm}:${ss}`, expired: seconds === 0, reset };
 }
 
 function Auth() {
@@ -116,8 +117,9 @@ function Auth() {
     try {
       await resendOtp.mutate({ email: pendingEmail });
       setOtp(["", "", "", "", "", ""]);
+      countdown.reset();
       otpRefs.current[0]?.focus();
-    } catch { /* ignore */ }
+    } catch { /* error shown via resendOtp.error */ }
   }
 
   const currentError = step === "otp"
@@ -126,39 +128,53 @@ function Auth() {
 
   return (
     <div className="min-h-screen relative flex items-center justify-center p-4 bg-background text-foreground grid-bg font-sans">
-      <div className="relative grid md:grid-cols-2 gap-6 max-w-4xl w-full">
-        {/* Brand pane */}
-        <div className="hidden md:flex flex-col justify-between p-6 bg-surface border border-border rounded-md">
-          <div className="flex items-center gap-2.5">
-            <div className="h-8 w-8 rounded-sm bg-primary/10 border border-primary/40 text-primary grid place-items-center">
-              <Terminal className="h-4 w-4" />
+      <div className="relative grid md:grid-cols-[1.25fr_1fr] gap-0 max-w-5xl w-full border border-border bg-surface overflow-hidden">
+        {/* Brand pane — bold editorial dossier cover */}
+        <div className="hidden md:flex flex-col justify-between p-10 bg-sidebar border-r border-border">
+          <div className="flex items-center gap-3">
+            <div className="h-7 w-7 rounded-[2px] bg-primary text-primary-foreground grid place-items-center font-mono font-bold text-xs tracking-tighter">
+              IW
             </div>
             <div>
-              <div className="font-display font-bold text-sm tracking-wider">INTELWEAVE</div>
-              <div className="text-[9px] font-mono tracking-widest text-muted-foreground uppercase">Tactical Intelligence Console</div>
+              <div className="font-display font-semibold text-sm tracking-tight text-sidebar-foreground">IntelWeave</div>
+              <div className="text-[11px] font-mono text-muted-foreground">OSINT Dossier</div>
             </div>
           </div>
 
-          <div className="space-y-3 font-mono">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-surface-2 border border-border text-[10px] text-muted-foreground">
-              <ShieldCheck className="h-3 w-3 text-success" /> TLP:AMBER AUTHENTICATION REQUIRED
+          <div className="space-y-5 my-10">
+            <div className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-primary">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Public-information OSINT only
             </div>
-            <h1 className="text-2xl font-display font-bold tracking-tight font-sans">
-              High-Density OSINT <span className="text-primary">Analysis Engine</span>
+            <h1 className="text-4xl font-display font-semibold tracking-[-0.035em] leading-[1.08] text-foreground">
+              Every fact traces back to its <span className="text-primary">source.</span>
             </h1>
-            <p className="text-xs font-sans text-muted-foreground leading-relaxed">
-              Consolidate domains, email hashes, IP nodes, and crypto addresses into interactive graph topology.
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-md">
+              Turn a username, email, phone number, domain, IP, MAC, or crypto wallet into normalized evidence, relationship graphs, timelines, and PDF reports.
             </p>
+            <div className="pt-4 border-t border-border/70 grid grid-cols-3 gap-4 font-mono text-[11px] text-muted-foreground">
+              <div>
+                <div className="text-foreground font-semibold">Deterministic</div>
+                <div>Rule-based scoring</div>
+              </div>
+              <div>
+                <div className="text-foreground font-semibold">Fault-isolated</div>
+                <div>Per-connector runs</div>
+              </div>
+              <div>
+                <div className="text-foreground font-semibold">Exportable</div>
+                <div>ReportLab PDF</div>
+              </div>
+            </div>
           </div>
 
-          <div className="text-[10px] font-mono text-muted-foreground flex justify-between border-t border-border/60 pt-3">
-            <span>SECURE SYSTEM ACCESS</span>
-            <span>BUILD v4.1.0</span>
+          <div className="text-[11px] font-mono text-muted-foreground flex justify-between border-t border-border/60 pt-4">
+            <span>Authenticated investigator access</span>
+            <span>No black-box ML</span>
           </div>
         </div>
 
         {/* Form pane */}
-        <Card className="p-6 border-border bg-surface rounded-md">
+        <Card className="p-8 border-0 bg-surface rounded-none shadow-none flex flex-col justify-center">
           <div className="md:hidden flex items-center gap-2 mb-4">
             <div className="h-7 w-7 rounded-sm bg-primary/10 border border-primary/40 text-primary grid place-items-center">
               <Terminal className="h-3.5 w-3.5" />
@@ -189,16 +205,17 @@ function Auth() {
                         type="text"
                         inputMode="numeric"
                         maxLength={1}
+                        autoFocus={i === 0}
                         value={digit}
                         onChange={(e) => handleOtpChange(i, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(i, e)}
                         aria-label={`OTP digit ${i + 1}`}
-                        className="h-10 w-10 rounded-sm border border-border bg-surface-2 text-center text-lg font-bold text-foreground focus:outline-none focus:border-primary transition"
+                        className="h-10 w-10 rounded-sm border border-border bg-surface-2 text-center text-lg font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:border-primary transition"
                       />
                     ))}
                   </div>
 
-                  <div className="mt-2 text-center text-[10px] text-muted-foreground">
+                  <div className="mt-2 text-center text-[11px] text-muted-foreground">
                     {countdown.expired
                       ? <span className="text-destructive font-bold">CODE EXPIRED</span>
                       : <span>EXPIRES IN <strong className="text-foreground">{countdown.display}</strong></span>

@@ -5,7 +5,6 @@
  * Consumed by app-shell.tsx.
  */
 
-import { useCallback } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell, CheckCheck, AlertTriangle, CheckCircle2, Info, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,7 +42,6 @@ function NotificationItem({
         !notif.read && "bg-surface-2/60 border-l-2 border-l-primary"
       )}
       onClick={() => onRead(notif.id)}
-      aria-label={notif.title}
     >
       <div
         className={cn(
@@ -67,7 +65,9 @@ function NotificationItem({
         </time>
       </div>
       {!notif.read && (
-        <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0 mt-2" aria-label="Unread" />
+        <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0 mt-2">
+          <span className="sr-only">Unread</span>
+        </span>
       )}
     </button>
   );
@@ -96,7 +96,7 @@ export function NotificationsPanel({
           <Bell className="h-4 w-4" />
           {unreadCount > 0 && (
             <span
-              className="absolute top-1 right-1 min-w-[12px] h-3 rounded-sm bg-destructive text-[8px] font-mono font-bold text-destructive-foreground flex items-center justify-center px-0.5"
+              className="absolute top-0.5 right-0.5 min-w-[14px] h-3.5 rounded-sm bg-destructive text-[10px] font-mono font-bold text-destructive-foreground flex items-center justify-center px-0.5 leading-none"
               aria-hidden="true"
             >
               {unreadCount > 9 ? "9+" : unreadCount}
@@ -145,13 +145,12 @@ export function NotificationsPanel({
 
         {/* Footer */}
         {notifications.length > 0 && (
-          <div className="px-3 py-1.5 border-t border-border bg-surface-2/40 text-[10px]">
+          <div className="px-3 py-1.5 border-t border-border bg-surface-2/40 text-[11px]">
             <Link
               to="/dashboard"
-              className="text-primary hover:underline font-bold"
-              onClick={markAllRead}
+              className="text-primary hover:underline font-semibold"
             >
-              COMMAND CENTER DASHBOARD →
+              View Dashboard →
             </Link>
           </div>
         )}

@@ -11,7 +11,7 @@ export function Field({
 }) {
   return (
     <div>
-      <div className="text-[10px] uppercase font-mono tracking-widest text-muted-foreground">
+      <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground">
         {label}
       </div>
       <div className={cn("mt-0.5 text-xs text-foreground", mono && "font-mono break-all")}>
@@ -39,7 +39,7 @@ export function MetricPill({
           : "border-border bg-surface-2 text-foreground",
       )}
     >
-      <div className="text-[9px] uppercase tracking-widest text-muted-foreground">
+      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
         {label}
       </div>
       <div

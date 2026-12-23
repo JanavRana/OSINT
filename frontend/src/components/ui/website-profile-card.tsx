@@ -198,7 +198,6 @@ function getTypeIcon(type?: string, platformDisplayName?: string) {
 // ── Platform Logo Avatar ─────────────────────────────────────────────────────
 
 function PlatformLogoAvatar({
-  domain,
   type,
   platformDisplayName,
   accentColor,
@@ -210,8 +209,6 @@ function PlatformLogoAvatar({
   accentColor: string;
   size?: number;
 }) {
-  const [errored, setErrored] = useState(false);
-  const isKnownBrand = domain ? Boolean(getBrand(domain) || PLATFORM_BRANDS[domain]) : false;
   const SymbolIcon = getTypeIcon(type, platformDisplayName);
 
   return (
@@ -225,16 +222,7 @@ function PlatformLogoAvatar({
       }}
       aria-hidden="true"
     >
-      {isKnownBrand && !errored ? (
-        <img
-          src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
-          alt=""
-          className="w-full h-full object-contain"
-          onError={() => setErrored(true)}
-        />
-      ) : (
-        <SymbolIcon className="w-5 h-5 shrink-0" style={{ color: accentColor }} />
-      )}
+      <SymbolIcon className="w-5 h-5 shrink-0" style={{ color: accentColor }} />
     </div>
   );
 }
@@ -289,20 +277,19 @@ export function getBrandDomain(
 }
 
 export function Favicon({ domain, size = 14 }: { domain: string; size?: number }) {
-  const [errored, setErrored] = useState(false);
-  const isKnownBrand = domain ? Boolean(getBrand(domain) || PLATFORM_BRANDS[domain]) : false;
-  if (!isKnownBrand || errored) {
-    return null;
-  }
+  // Intentionally avoid external favicon services so investigated target domains
+  // are never leaked to third parties and offline demos stay deterministic.
+  const brand = domain ? getBrand(domain) : null;
+  if (!brand) return null;
+  const initials = brand.name.slice(0, 1).toUpperCase();
   return (
-    <img
-      src={`https://www.google.com/s2/favicons?domain=${domain}&sz=64`}
-      alt=""
+    <span
       aria-hidden="true"
       style={{ width: size, height: size }}
-      className="rounded-sm shrink-0 object-contain"
-      onError={() => setErrored(true)}
-    />
+      className="rounded-sm shrink-0 inline-grid place-items-center bg-surface-3 border border-border text-[9px] font-mono font-bold text-foreground leading-none"
+    >
+      {initials}
+    </span>
   );
 }
 

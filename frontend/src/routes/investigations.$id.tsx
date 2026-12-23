@@ -592,12 +592,11 @@ function Detail() {
                   ].map((m) => (
                     <div
                       key={m.label}
-                      className="p-2.5 rounded-md border border-border/60 transition-all duration-200 hover:-translate-y-px"
-                      style={{ background: m.bg, borderColor: `${m.accent}30` }}
+                      className="p-2.5 rounded-md border border-border/70 bg-surface-2/60"
                     >
                       <div
-                        className="text-[9px] uppercase tracking-widest font-semibold"
-                        style={{ color: `${m.accent}` }}
+                        className="text-[11px] uppercase tracking-wider font-semibold"
+                        style={{ color: m.accent }}
                       >
                         {m.label}
                       </div>
@@ -610,7 +609,7 @@ function Detail() {
                 <div className="mt-3.5">
                   <div
                     className="h-1.5 rounded-full overflow-hidden"
-                    style={{ background: "oklch(1 0 0 / 0.05)" }}
+                    style={{ background: "var(--track)" }}
                   >
                     <div
                       className="h-full rounded-full transition-all duration-700"
@@ -716,6 +715,16 @@ function Detail() {
                   </h3>
                   {execute.data?.connectorResults && execute.data.connectorResults.length > 0 ? (
                     <ConnectorTimeline results={execute.data.connectorResults} />
+                  ) : connectorsRes.data && connectorsRes.data.length > 0 ? (
+                    <ConnectorTimeline
+                      results={connectorsRes.data.map((c) => ({
+                        connectorName: c.name,
+                        status: c.status,
+                        startedAt: null,
+                        finishedAt: null,
+                        errorMessage: c.errorMessage ?? null,
+                      }))}
+                    />
                   ) : (
                     <EmptyState
                       title="No execution log recorded"

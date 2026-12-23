@@ -86,11 +86,11 @@ function List() {
       title="Investigation Registry"
       subtitle={`${filtered.length} of ${all.length} registered cases`}
       actions={
-        <Link to="/investigations/new">
-          <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs font-medium rounded-sm">
+        <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs font-medium rounded-sm">
+          <Link to="/investigations/new">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New Investigation
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       }
     >
       {/* Delete confirmation modal */}
@@ -168,43 +168,48 @@ function List() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/40 font-mono">
-                    {filtered.map((inv) => (
+                    {filtered.map((inv) => {
+                      const shortId = /^INV-\d+$/i.test(inv.id)
+                        ? inv.id.toUpperCase()
+                        : inv.id.replace(/-/g, "").slice(0, 6).toUpperCase();
+                      return (
                       <tr key={inv.id} className="hover:bg-surface-3/50 transition-colors group">
                         <td className="px-4 py-2.5 font-sans">
-                          <Link to="/investigations/$id" params={{ id: inv.id }} className="flex items-center gap-2.5">
-                            <div className="h-6 px-1.5 rounded-sm bg-surface-3 border border-border grid place-items-center text-[10px] font-mono text-primary font-bold">
-                              {inv.id.split("-")[1]}
+                          <Link to="/investigations/$id" params={{ id: inv.id }} className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm">
+                            <div className="h-6 px-1.5 rounded-sm bg-surface-3 border border-border grid place-items-center text-[11px] font-mono text-primary font-bold">
+                              {shortId}
                             </div>
                             <div>
                               <div className="font-semibold text-foreground hover:text-primary transition-colors">{inv.name}</div>
-                              <div className="text-[10px] text-muted-foreground font-mono">{inv.id}</div>
+                              <div className="text-[11px] text-muted-foreground font-mono">{inv.id}</div>
                             </div>
                           </Link>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-xs text-foreground/90">{inv.target}</td>
-                        <td className="px-4 py-2.5"><SeverityBadge severity={inv.severity} /></td>
+                        <td className="px-4 py-2.5 font-mono text-xs text-foreground/90">{inv.target || "—"}</td>
+                        <td className="px-4 py-2.5">{inv.hasSeverity !== false ? <SeverityBadge severity={inv.severity} /> : <span className="text-[11px] text-muted-foreground">—</span>}</td>
                         <td className="px-4 py-2.5"><StatusBadge status={inv.status} /></td>
                         <td className="px-4 py-2.5 w-44">
-                          <Progress value={inv.progress} className="h-1 bg-surface-3" />
-                          <div className="text-[10px] text-muted-foreground mt-1 font-mono">
-                            {inv.progress}% · {inv.identifiers} ids
+                          <Progress value={inv.progress} className="h-1 bg-[var(--track)]" />
+                          <div className="text-[11px] text-muted-foreground mt-1 font-mono tabular-nums">
+                            {inv.hasCounts !== false ? `${inv.progress}% · ${inv.identifiers} identifiers` : `${inv.progress}%`}
                           </div>
                         </td>
                         <td className="px-4 py-2.5 text-xs text-muted-foreground font-sans">{inv.owner}</td>
-                        <td className="px-4 py-2.5 text-[11px] text-muted-foreground font-mono">{fmtDate(inv.updatedAt)}</td>
+                        <td className="px-4 py-2.5 text-[11px] text-muted-foreground font-mono tabular-nums">{fmtDate(inv.updatedAt)}</td>
                         <td className="px-4 py-2.5 text-right">
                           <Button
                             variant="ghost"
                             size="icon"
                             aria-label={`Delete ${inv.name}`}
-                            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            className="h-7 w-7 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                             onClick={() => setDeleteTarget(inv)}
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </Button>
                         </td>
                       </tr>
-                    ))}
+                    );
+                    })}
                     {filtered.length === 0 && (
                       <tr>
                         <td colSpan={8} className="px-5 py-12 text-center text-muted-foreground">
@@ -219,18 +224,7 @@ function List() {
                 </table>
               </div>
               <div className="flex items-center justify-between px-4 py-2.5 border-t border-border text-xs text-muted-foreground font-mono bg-surface-2/30">
-                <div>LOG_COUNT: 1–{filtered.length} of {all.length}</div>
-                <nav aria-label="Pagination" className="flex items-center gap-1">
-                  <Button variant="ghost" size="sm" disabled aria-label="Previous page" className="h-7 w-7 p-0">
-                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-primary font-bold" aria-current="page">1</Button>
-                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0">2</Button>
-                  <Button variant="ghost" size="sm" className="h-7 w-7 p-0">3</Button>
-                  <Button variant="ghost" size="sm" aria-label="Next page" className="h-7 w-7 p-0">
-                    <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Button>
-                </nav>
+                <div>Showing {filtered.length} of {all.length} investigations</div>
               </div>
             </>
           )}

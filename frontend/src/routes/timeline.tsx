@@ -91,11 +91,14 @@ function DateGroupHeader({ date }: { date: string }) {
 function groupByDate(events: TimelineEvent[]): Array<{ date: string; events: TimelineEvent[] }> {
   const groups = new Map<string, TimelineEvent[]>();
   for (const e of events) {
-    const d = new Date(e.time).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const parsed = new Date(e.time);
+    const d = Number.isNaN(parsed.getTime())
+      ? "Undated / Unknown timestamp"
+      : parsed.toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        });
     const arr = groups.get(d) ?? [];
     arr.push(e);
     groups.set(d, arr);
@@ -130,7 +133,7 @@ function Timeline() {
   };
 
   return (
-    <AppShell title="Event Telemetry Log" subtitle="Chronological intelligence event stream across all executed connectors">
+    <AppShell title="Timeline" subtitle="Chronological dated observations from executed connectors">
       <Card className="p-3 border-border bg-surface rounded-md">
         <div className="flex flex-wrap items-center gap-2.5">
           <AsyncBoundary resource={invRes}>
@@ -140,10 +143,10 @@ function Timeline() {
                 onValueChange={handleInvChange}
               >
                 <SelectTrigger className="w-[200px] h-8 text-xs font-mono bg-surface-2 border-border" aria-label="Select investigation">
-                  <SelectValue placeholder="Select investigation…" />
+                  <SelectValue placeholder="Choose investigation…" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">All investigations</SelectItem>
+                  <SelectItem value="__none__">Choose investigation…</SelectItem>
                   {investigations.map((inv) => (
                     <SelectItem key={inv.id} value={inv.id}>
                       {inv.name}
@@ -182,8 +185,8 @@ function Timeline() {
           </Select>
 
           {resource.data && (
-            <span className="text-xs font-mono text-muted-foreground ml-auto">
-              LOG_EVENTS: {filtered.length}
+            <span className="text-xs font-mono text-muted-foreground ml-auto tabular-nums">
+              {filtered.length} {filtered.length === 1 ? "event" : "events"}
             </span>
           )}
         </div>

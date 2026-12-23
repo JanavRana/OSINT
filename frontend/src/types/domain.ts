@@ -31,9 +31,13 @@ export interface Investigation {
   seedType?: IdentifierType;
   status: InvestigationStatus;
   severity: Severity;
+  /** False when the backend list/detail DTO does not supply a real severity score. */
+  hasSeverity?: boolean;
   progress: number;
   identifiers: number;
   connectors: number;
+  /** False when the backend list/detail DTO does not supply identifier/connector counts. */
+  hasCounts?: boolean;
   createdAt: string;
   updatedAt: string;
   owner: string;
@@ -86,8 +90,8 @@ export interface Report {
   size: string;
 }
 
-export type StatTone = "cyan" | "violet" | "warning" | "danger";
-export type StatTrend = "up" | "down" | "warn";
+export type StatTone = "cyan" | "violet" | "success" | "warning" | "danger" | "neutral";
+export type StatTrend = "up" | "down" | "warn" | "neutral";
 
 export interface DashboardStat {
   label: string;

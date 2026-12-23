@@ -119,9 +119,8 @@ function ReportPreview({
   const isFailed = report.status === "failed";
   const isPending = report.status === "queued" || report.status === "generating";
 
-  // ── Polling: check status every 3s while queued/generating ─────────────────
+  // Clear polling cleanup ref without re-triggering POST generate.
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   const stopPolling = useCallback(() => {
     if (pollingRef.current) {
       clearInterval(pollingRef.current);
@@ -129,37 +128,7 @@ function ReportPreview({
     }
   }, []);
 
-  const pollStatus = useCallback(async () => {
-    if (!report.investigationId) return;
-    try {
-      const result = await generate.mutate(report.investigationId);
-      const newStatus: SessionReport["status"] =
-        result.status === "ready" || (result.status as string) === "completed"
-          ? "ready"
-          : result.status === "failed"
-          ? "failed"
-          : result.status === "generating"
-          ? "generating"
-          : "queued";
-
-      onStatusUpdate(report.reportId, newStatus);
-
-      if (newStatus === "ready" || newStatus === "failed") {
-        stopPolling();
-      }
-    } catch {
-      // Don't stop polling on network errors — try again next interval
-    }
-  }, [report.investigationId, report.reportId, generate, onStatusUpdate, stopPolling]);
-
-  useEffect(() => {
-    if (isPending) {
-      pollingRef.current = setInterval(pollStatus, 3000);
-    } else {
-      stopPolling();
-    }
-    return stopPolling;
-  }, [isPending, pollStatus, stopPolling]);
+  useEffect(() => stopPolling, [stopPolling]);
 
   // ── Download PDF ────────────────────────────────────────────────────────────
   const handleDownload = async () => {
@@ -330,7 +299,7 @@ function ReportsPage() {
           ? "failed"
           : result.status === "generating"
           ? "generating"
-          : "ready";
+          : "queued";
 
       const newReport: SessionReport = {
         reportId: result.reportId,
