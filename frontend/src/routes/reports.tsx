@@ -31,7 +31,7 @@ export const Route = createFileRoute("/reports")({
 function ReportStatusIcon({ status }: { status: SessionReport["status"] }) {
   switch (status) {
     case "ready":
-      return <CheckCircle2 className="h-4 w-4 text-emerald-400" />;
+      return <CheckCircle2 className="h-4 w-4 text-success" />;
     case "failed":
       return <XCircle className="h-4 w-4 text-destructive" />;
     case "generating":
@@ -49,10 +49,10 @@ const statusLabel: Record<SessionReport["status"], string> = {
 };
 
 const statusColor: Record<SessionReport["status"], string> = {
-  ready: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-  failed: "text-destructive bg-destructive/10 border-destructive/20",
-  generating: "text-primary bg-primary/10 border-primary/20",
-  queued: "text-muted-foreground bg-surface-2 border-border/40",
+  ready: "text-success bg-success/10 border-success/30",
+  failed: "text-destructive bg-destructive/10 border-destructive/30",
+  generating: "text-primary bg-primary/10 border-primary/30",
+  queued: "text-muted-foreground bg-surface-2 border-border",
 };
 
 // ─── Report list item ─────────────────────────────────────────────────────────
@@ -68,35 +68,36 @@ function ReportListItem({
 }) {
   return (
     <button
+      type="button"
       onClick={() => onSelect(report)}
       aria-pressed={active}
       className={cn(
-        "w-full text-left rounded-md p-3 border transition-colors focus-visible:outline-none font-mono text-xs",
+        "w-full text-left py-3 px-2.5 border-b border-border/60 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary font-mono text-xs",
         active
-          ? "border-primary/50 bg-primary/10 text-foreground"
-          : "border-border/60 hover:border-border bg-surface-2/60 text-muted-foreground hover:text-foreground"
+          ? "bg-primary/10 text-foreground"
+          : "hover:bg-surface text-muted-foreground hover:text-foreground",
       )}
     >
-      <div className="flex items-start gap-3">
-        <div className="h-8 w-8 rounded bg-primary/10 text-primary grid place-items-center shrink-0 mt-0.5" aria-hidden="true">
-          <FileText className="h-4 w-4" />
-        </div>
+      <div className="flex items-start gap-2.5">
+        <FileText
+          className={cn("h-4 w-4 shrink-0 mt-0.5", active ? "text-primary" : "text-muted-foreground")}
+          aria-hidden="true"
+        />
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-foreground truncate">
+          <div className="font-display text-sm font-medium text-foreground truncate">
             {report.investigationName}
           </div>
-          <div className="text-[10px] text-muted-foreground font-mono mt-0.5">
-            {report.investigationId} · {fmtDate(report.createdAt)}
+          <div className="text-[11px] text-muted-foreground font-mono mt-0.5 truncate tabular-nums">
+            {fmtDate(report.createdAt)}
           </div>
-          <div className="mt-2 flex items-center gap-2 text-[10px]">
+          <div className="mt-1.5 flex items-center gap-2 text-[11px]">
             <ReportStatusIcon status={report.status} />
-            <span className={cn("px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase", statusColor[report.status])}>
+            <span className={cn("px-1.5 py-0.5 rounded-[2px] border text-[11px] font-medium uppercase tracking-wider", statusColor[report.status])}>
               {statusLabel[report.status]}
             </span>
-            <span className="text-muted-foreground">PDF</span>
           </div>
         </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 self-center" aria-hidden="true" />
+        <ChevronRight className={cn("h-4 w-4 shrink-0 self-center transition-colors", active ? "text-primary" : "text-muted-foreground")} aria-hidden="true" />
       </div>
     </button>
   );
@@ -323,25 +324,25 @@ function ReportsPage() {
   return (
     <AppShell
       title="Reports"
-      subtitle="Evidence-grade PDF exports and generated summaries"
+      subtitle="Structured PDF case dossiers generated via ReportLab"
     >
-      <div className="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-3">
-        {/* Left: Controls sidebar & report history */}
-        <div className="space-y-3">
-          {/* Generate card */}
-          <Card className="p-4 border-border bg-surface rounded-md space-y-3 font-mono text-xs">
-            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground pb-2 border-b border-border/60">
-              Generate Report
-            </h3>
+      <div className="grid grid-cols-1 xl:grid-cols-[320px_1fr] gap-y-8 xl:gap-y-0">
+        {/* Left: Controls & session history */}
+        <aside className="xl:pr-8 xl:border-r xl:border-border space-y-8">
+          <div className="space-y-4">
+            <h2 className="font-display text-sm font-semibold text-foreground pb-3 border-b border-border">
+              Generate Export
+            </h2>
 
-            {/* Target investigation */}
             <div>
-              <label className="text-[10px] text-muted-foreground uppercase">Target Investigation</label>
+              <label htmlFor="report-inv-select" className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
+                Target Investigation
+              </label>
               <AsyncBoundary resource={invRes}>
                 {(investigations) => (
                   <Select value={selectedInvId} onValueChange={setSelectedInvId}>
-                    <SelectTrigger className="mt-1 bg-surface-2 border-border text-xs h-8">
-                      <SelectValue placeholder="Choose case…" />
+                    <SelectTrigger id="report-inv-select" className="mt-2 bg-surface border-border text-xs font-mono h-9 rounded-[2px]">
+                      <SelectValue placeholder="Choose investigation…" />
                     </SelectTrigger>
                     <SelectContent>
                       {investigations.map((inv) => (
@@ -356,15 +357,15 @@ function ReportsPage() {
             </div>
 
             {generate.error && (
-              <p className="mt-1 text-[11px] text-destructive flex items-center gap-1">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {generate.error.message}
+              <p role="alert" className="text-xs text-destructive flex items-center gap-1.5">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {generate.error.message}
               </p>
             )}
 
             <Button
               onClick={handleGenerate}
               disabled={!selectedInvId || generate.isPending}
-              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-mono gap-1.5 h-8 rounded-sm mt-1"
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-mono gap-1.5 h-9 rounded-[2px]"
             >
               {generate.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -373,15 +374,14 @@ function ReportsPage() {
               )}
               {generate.isPending ? "Generating PDF…" : "Generate PDF Report"}
             </Button>
-          </Card>
+          </div>
 
-          {/* Session report list */}
           {reports.length > 0 && (
-            <Card className="p-3 border-border bg-surface rounded-md font-mono text-xs space-y-2">
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground pb-2 border-b border-border/60 mb-2">
-                Generated Dossiers
-              </h3>
-              <div className="space-y-1.5 max-h-[480px] overflow-y-auto pr-1">
+            <div>
+              <h2 className="font-display text-sm font-semibold text-foreground pb-3 border-b border-border">
+                Session Dossiers
+              </h2>
+              <div className="max-h-[480px] overflow-y-auto divide-y divide-border/50">
                 {reports.map((r) => (
                   <ReportListItem
                     key={r.reportId}
@@ -391,26 +391,28 @@ function ReportsPage() {
                   />
                 ))}
               </div>
-            </Card>
+            </div>
           )}
-        </div>
+        </aside>
 
         {/* Right: preview / details */}
-        {liveSelectedReport ? (
-          <ReportPreview
-            key={liveSelectedReport.reportId}
-            report={liveSelectedReport}
-            investigation={investigations.find((i) => i.id === liveSelectedReport.investigationId)}
-            onStatusUpdate={handleStatusUpdate}
-          />
-        ) : (
-          <Card className="border-border bg-surface rounded-md min-h-[400px] grid place-items-center p-6">
-            <EmptyState
-              title="Select an investigation"
-              description="Choose a case on the left and click Generate PDF Report to compile and download your evidence dossier."
+        <div className="xl:pl-8 min-w-0">
+          {liveSelectedReport ? (
+            <ReportPreview
+              key={liveSelectedReport.reportId}
+              report={liveSelectedReport}
+              investigation={investigations.find((i) => i.id === liveSelectedReport.investigationId)}
+              onStatusUpdate={handleStatusUpdate}
             />
-          </Card>
-        )}
+          ) : (
+            <div className="min-h-[380px] border border-dashed border-border grid place-items-center p-8">
+              <EmptyState
+                title="Select an investigation"
+                description="Choose an investigation on the left and generate a PDF report to preview and download it."
+              />
+            </div>
+          )}
+        </div>
       </div>
     </AppShell>
   );

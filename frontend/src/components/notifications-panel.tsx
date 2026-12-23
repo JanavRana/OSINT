@@ -106,12 +106,12 @@ export function NotificationsPanel({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-80 p-0 bg-surface border-border shadow-2xl rounded-md font-mono text-xs"
+        className="w-80 p-0 bg-popover border-border rounded-[2px] font-mono text-xs"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-surface-2/60">
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">System Audit Feed</h3>
+            <h3 className="font-display text-xs font-semibold text-foreground">Notifications</h3>
             {unreadCount > 0 && (
               <p className="text-[10px] text-primary">{unreadCount} unread alerts</p>
             )}

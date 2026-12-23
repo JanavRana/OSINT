@@ -46,29 +46,31 @@ const channelColor: Record<TimelineChannel, string> = {
 function TimelineEventCard({ event }: { event: TimelineEvent }) {
   const Icon = channelIcon[event.channel];
   return (
-    <div className="relative pl-10">
+    <div className="relative pl-11 py-4 border-b border-border/60 hover:bg-surface/60 transition-colors -mx-2 px-2">
       <div
         className={cn(
-          "absolute left-3 -translate-x-1/2 top-3 h-5 w-5 rounded-sm border grid place-items-center bg-surface shrink-0 z-10",
-          channelColor[event.channel]
+          "absolute left-5 -translate-x-1/2 top-4 h-6 w-6 rounded-[2px] border grid place-items-center bg-background shrink-0 z-10",
+          channelColor[event.channel],
         )}
         aria-hidden="true"
       >
         <Icon className="h-3 w-3" />
       </div>
-      <Card className="p-3 border-border bg-surface rounded-md font-mono text-xs">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-bold text-foreground font-sans">{event.actor}</span>
-          <span className="text-muted-foreground uppercase text-[10px]">{event.action}</span>
-          <span className="text-primary font-bold">{event.target}</span>
+      <div className="pl-11">
+        <div className="flex flex-wrap items-baseline gap-2.5 text-xs">
+          <span className="font-display font-semibold text-sm text-foreground">{event.actor}</span>
+          <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{event.action}</span>
+          <span className="font-mono text-xs font-semibold text-primary break-all">{event.target}</span>
           <SeverityBadge severity={event.severity} />
-          <time dateTime={event.time} className="ml-auto text-[11px] text-muted-foreground flex items-center gap-1">
+          <time dateTime={event.time} className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground flex items-center gap-1.5">
             <Clock className="h-3 w-3" aria-hidden="true" />
             {fmtDate(event.time)}
           </time>
         </div>
-        <div className="mt-1.5 text-xs text-muted-foreground font-sans">{event.details}</div>
-      </Card>
+        <p className="mt-1.5 text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          {event.details}
+        </p>
+      </div>
     </div>
   );
 }
@@ -77,13 +79,13 @@ function TimelineEventCard({ event }: { event: TimelineEvent }) {
 
 function DateGroupHeader({ date }: { date: string }) {
   return (
-    <div className="pl-10 flex items-center gap-2 my-3">
-      <div className="absolute left-3 -translate-x-1/2 h-5 w-5 rounded-sm bg-surface-2 border border-border grid place-items-center">
-        <Calendar className="h-3 w-3 text-muted-foreground" />
+    <div className="pl-11 flex items-center gap-2 pt-8 pb-3 border-b border-border">
+      <div className="absolute left-3 -translate-x-1/2 h-6 w-6 rounded-[2px] bg-surface border border-border grid place-items-center">
+        <Calendar className="h-3 w-3 text-primary" aria-hidden="true" />
       </div>
-      <div className="text-[10px] uppercase font-mono tracking-widest font-bold text-muted-foreground bg-surface-2 px-2.5 py-0.5 rounded-sm border border-border">
+      <h2 className="text-base font-display font-semibold tracking-tight text-foreground">
         {date}
-      </div>
+      </h2>
     </div>
   );
 }
@@ -134,65 +136,63 @@ function Timeline() {
 
   return (
     <AppShell title="Timeline" subtitle="Chronological dated observations from executed connectors">
-      <Card className="p-3 border-border bg-surface rounded-md">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AsyncBoundary resource={invRes}>
-            {(investigations) => (
-              <Select
-                value={selectedInvId ?? "__none__"}
-                onValueChange={handleInvChange}
-              >
-                <SelectTrigger className="w-[200px] h-8 text-xs font-mono bg-surface-2 border-border" aria-label="Select investigation">
-                  <SelectValue placeholder="Choose investigation…" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Choose investigation…</SelectItem>
-                  {investigations.map((inv) => (
-                    <SelectItem key={inv.id} value={inv.id}>
-                      {inv.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </AsyncBoundary>
-
-          <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-            <label htmlFor="timeline-search" className="sr-only">Search events</label>
-            <Input
-              id="timeline-search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search event logs…"
-              className="h-8 pl-8 text-xs font-mono bg-surface-2 border-border"
-            />
-          </div>
-
-          <Select value={ch} onValueChange={(v) => setCh(v as ChannelFilter)}>
-            <SelectTrigger className="w-[150px] h-8 text-xs font-mono bg-surface-2 border-border" aria-label="Channel filter">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All channels</SelectItem>
-              <SelectItem value="email">Email</SelectItem>
-              <SelectItem value="domain">Domain</SelectItem>
-              <SelectItem value="social">Social</SelectItem>
-              <SelectItem value="wallet">Wallet</SelectItem>
-              <SelectItem value="network">Network</SelectItem>
-              <SelectItem value="system">System</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {resource.data && (
-            <span className="text-xs font-mono text-muted-foreground ml-auto tabular-nums">
-              {filtered.length} {filtered.length === 1 ? "event" : "events"}
-            </span>
+      <div className="pb-4 border-b border-border flex flex-wrap items-center gap-2.5">
+        <AsyncBoundary resource={invRes}>
+          {(investigations) => (
+            <Select
+              value={selectedInvId ?? "__none__"}
+              onValueChange={handleInvChange}
+            >
+              <SelectTrigger className="w-[220px] h-8 text-xs font-mono bg-surface border-border rounded-[2px]" aria-label="Select investigation">
+                <SelectValue placeholder="Choose investigation…" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Choose investigation…</SelectItem>
+                {investigations.map((inv) => (
+                  <SelectItem key={inv.id} value={inv.id}>
+                    {inv.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
-        </div>
-      </Card>
+        </AsyncBoundary>
 
-      <div className="mt-4 relative">
+        <div className="relative flex-1 min-w-[200px] max-w-md">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+          <label htmlFor="timeline-search" className="sr-only">Search events</label>
+          <Input
+            id="timeline-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search observations…"
+            className="h-8 pl-8 text-xs font-mono bg-surface border-border rounded-[2px]"
+          />
+        </div>
+
+        <Select value={ch} onValueChange={(v) => setCh(v as ChannelFilter)}>
+          <SelectTrigger className="w-[150px] h-8 text-xs font-mono bg-surface border-border rounded-[2px]" aria-label="Channel filter">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All channels</SelectItem>
+            <SelectItem value="email">Email</SelectItem>
+            <SelectItem value="domain">Domain</SelectItem>
+            <SelectItem value="social">Social</SelectItem>
+            <SelectItem value="wallet">Wallet</SelectItem>
+            <SelectItem value="network">Network</SelectItem>
+            <SelectItem value="system">System</SelectItem>
+          </SelectContent>
+        </Select>
+
+        {resource.data && (
+          <span className="text-xs font-mono text-muted-foreground ml-auto tabular-nums">
+            {filtered.length} {filtered.length === 1 ? "event" : "events"}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 relative">
         <div
           className="absolute left-3 top-0 bottom-0 w-px bg-border"
           aria-hidden="true"
@@ -204,20 +204,20 @@ function Timeline() {
               {!selectedInvId && filtered.length === 0 ? (
                 <EmptyState
                   title="Select an investigation"
-                  description="Choose an investigation from the dropdown to see its timeline events."
+                  description="Choose an investigation from the dropdown to inspect dated observations."
                   icon={<Calendar className="h-5 w-5" />}
                 />
               ) : filtered.length === 0 ? (
                 <EmptyState
-                  title="No events match your filters."
-                  description="Try broadening the search or channel selection, or run an investigation to generate events."
+                  title="No dated events match your filters"
+                  description="Adjust your search or channel filter, or execute connectors to capture timestamped facts."
                 />
               ) : (
                 <div>
                   {grouped.map(({ date, events }) => (
                     <div key={date} className="relative">
                       <DateGroupHeader date={date} />
-                      <div className="space-y-2">
+                      <div>
                         {events.map((e) => (
                           <TimelineEventCard key={e.id} event={e} />
                         ))}

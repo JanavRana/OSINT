@@ -2,13 +2,14 @@ import { useState, useEffect, useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
-import { Mail, Target, Calendar, Fingerprint, Activity, Inbox, Link2 } from "lucide-react";
+import { Mail, Target, Fingerprint, Activity, Inbox, Link2 } from "lucide-react";
 import { AsyncBoundary, EmptyState } from "@/components/states";
-import { MetricPill } from "@/components/field";
+import { StatusBadge } from "@/components/badges";
 import { formatConfidencePercent } from "@/components/confidence-bar";
 import { useInvestigations } from "@/hooks/use-osint-data";
 import { getUser } from "@/lib/auth";
 import { getDataProvider } from "@/lib/api/data-provider";
+import { cn } from "@/lib/utils";
 import { Identifier } from "@/types/domain";
 import { ReconstructedProfileCard } from "@/components/ui/website-profile-card";
 
@@ -66,94 +67,100 @@ function Identity() {
 
   return (
     <AppShell
-      title="Analyst Profile & Identity Metrics"
-      subtitle="Overview of authenticated analyst account and enriched case telemetry"
+      title="Identity Profile"
+      subtitle="Authenticated analyst record and discovered public profiles"
     >
       <AsyncBoundary resource={invRes}>
         {(investigations) => (
           <>
-            {/* Subject header */}
-            <Card className="p-4 border-border bg-surface rounded-md mb-4">
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="h-12 w-12 rounded-sm bg-surface-2 border border-border grid place-items-center text-xl font-mono font-bold text-primary shrink-0">
+            {/* Open-canvas identity masthead */}
+            <section className="pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="h-14 w-14 rounded-[2px] bg-primary/12 border border-primary/30 grid place-items-center text-2xl font-mono font-semibold text-primary shrink-0">
                   {user?.email ? user.email[0].toUpperCase() : "A"}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-[9px] uppercase font-mono tracking-widest text-muted-foreground">Analyst Record</div>
-                  <div className="text-base font-display font-semibold text-foreground">
-                    {user?.fullName || "Authenticated Analyst"}
+                <div className="min-w-0">
+                  <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground">
+                    Investigator Record
                   </div>
+                  <h2 className="text-2xl font-display font-semibold tracking-tight text-foreground truncate">
+                    {user?.fullName || "Authenticated Investigator"}
+                  </h2>
                   {user?.email && (
                     <div className="text-xs text-muted-foreground font-mono mt-0.5 flex items-center gap-1.5">
-                      <Mail className="h-3 w-3" aria-hidden="true" />
-                      {user.email}
+                      <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{user.email}</span>
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <MetricPill label="Total Cases" value={String(investigations.length)} />
-                  <MetricPill 
-                    label="Discovered Entities" 
-                    value={loadingIds ? "..." : String(identifiers.length)} 
-                  />
-                  <MetricPill 
-                    label="Avg Confidence" 
-                    value={loadingIds ? "..." : `${avgConfidence}%`} 
-                    tone={avgConfidence > 70 ? "success" : undefined} 
-                  />
-                </div>
               </div>
-            </Card>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-              <div className="lg:col-span-2">
-                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/60">
+              <dl className="grid grid-cols-3 divide-x divide-border border border-border bg-surface rounded-[2px] font-mono">
+                <div className="px-4 py-2.5">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Cases</dt>
+                  <dd className="mt-0.5 text-xl font-semibold tabular-nums text-foreground">
+                    {investigations.length}
+                  </dd>
+                </div>
+                <div className="px-4 py-2.5">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Entities</dt>
+                  <dd className="mt-0.5 text-xl font-semibold tabular-nums text-accent">
+                    {loadingIds ? "…" : identifiers.length}
+                  </dd>
+                </div>
+                <div className="px-4 py-2.5">
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Avg Conf</dt>
+                  <dd className={cn("mt-0.5 text-xl font-semibold tabular-nums", avgConfidence >= 70 ? "text-success" : "text-foreground")}>
+                    {loadingIds ? "…" : `${avgConfidence}%`}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-y-8 lg:gap-y-0">
+              <div className="lg:pr-8 lg:border-r lg:border-border min-w-0">
+                <div className="flex items-center gap-2 pb-3 border-b border-border">
                   <Activity className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Assigned Investigations</h3>
+                  <h3 className="font-display text-sm font-semibold text-foreground">Assigned Investigations</h3>
                 </div>
 
                 {investigations.length === 0 ? (
-                  <Card className="p-6 border-border bg-surface text-center flex flex-col items-center">
-                    <div className="h-8 w-8 rounded-sm bg-surface-2 border border-border grid place-items-center text-muted-foreground mb-2">
-                      <Inbox className="h-4 w-4" aria-hidden="true" />
-                    </div>
-                    <h4 className="text-xs font-medium">No investigations assigned</h4>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Create an investigation from the toolbar to see case telemetry here.
-                    </p>
-                  </Card>
+                  <EmptyState
+                    className="py-12"
+                    icon={<Inbox className="h-4 w-4" aria-hidden="true" />}
+                    title="No investigations assigned"
+                    description="Create an investigation to inspect discovered identity profiles here."
+                  />
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    {investigations.slice(0, 6).map(inv => (
-                      <Card key={inv.id} className="p-3 border-border bg-surface hover:bg-surface-2 transition-colors">
-                        <Link to="/investigations/$id" params={{ id: inv.id }} className="block">
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className="font-semibold text-xs text-foreground truncate max-w-[140px] font-sans">{inv.name}</h4>
-                            <span className="text-[9px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-sm border border-border bg-surface-2 text-muted-foreground">
-                              {inv.status}
-                            </span>
-                          </div>
-                          <div className="space-y-1 mt-2 text-[11px] font-mono text-muted-foreground">
-                            <div className="flex items-center gap-1.5">
-                              <Target className="h-3 w-3 shrink-0" />
-                              <span className="truncate">{inv.target}</span>
-                            </div>
-                            <div className="flex items-center gap-1.5">
-                              <Calendar className="h-3 w-3 shrink-0" />
-                              <span>{new Date(inv.createdAt).toLocaleDateString()}</span>
+                  <ul className="divide-y divide-border">
+                    {investigations.slice(0, 6).map((inv) => (
+                      <li key={inv.id}>
+                        <Link
+                          to="/investigations/$id"
+                          params={{ id: inv.id }}
+                          className="group flex items-center justify-between gap-4 py-3.5 hover:bg-surface px-2 -mx-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+                        >
+                          <div className="min-w-0">
+                            <h4 className="font-display text-sm font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                              {inv.name}
+                            </h4>
+                            <div className="mt-0.5 flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                              <Target className="h-3 w-3 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{inv.target || "—"}</span>
                             </div>
                           </div>
+                          <StatusBadge status={inv.status} />
                         </Link>
-                      </Card>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
               </div>
 
-              <div>
-                <div className="flex items-center gap-2 mb-2 pb-2 border-b border-border/60">
-                  <Fingerprint className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Entity Type Telemetry</h3>
+              <div className="lg:pl-8">
+                <div className="flex items-center gap-2 pb-3 border-b border-border">
+                  <Fingerprint className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                  <h3 className="font-display text-sm font-semibold text-foreground">Entity Type Breakdown</h3>
                 </div>
 
                 <Card className="p-4 border-border bg-surface rounded-md">

@@ -193,9 +193,9 @@ export function AppShell({ children, title, subtitle, actions }: {
                     to={n.to}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-xs transition-colors font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
+                      "group flex items-center gap-2.5 rounded-[2px] px-2.5 py-1.5 text-xs transition-colors font-medium focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
                       active
-                        ? "bg-primary/12 text-primary font-semibold border border-primary/25"
+                        ? "bg-primary/12 text-primary font-semibold border border-primary/30"
                         : "text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent border border-transparent",
                     )}
                   >
@@ -203,7 +203,11 @@ export function AppShell({ children, title, subtitle, actions }: {
                       aria-hidden="true"
                       className={cn(
                         "h-3.5 w-3.5 shrink-0 transition-colors",
-                        active ? "text-primary" : "text-muted-foreground group-hover:text-sidebar-foreground",
+                        active
+                          ? "text-primary"
+                          : group.label === "Analysis"
+                            ? "text-muted-foreground group-hover:text-accent"
+                            : "text-muted-foreground group-hover:text-sidebar-foreground",
                       )}
                     />
                     <span className="truncate">{n.label}</span>

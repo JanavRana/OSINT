@@ -10,9 +10,18 @@ const valueTone: Record<StatTone, string> = {
   neutral: "text-foreground",
 };
 
+const surfaceTone: Record<StatTone, string> = {
+  cyan: "bg-surface",
+  violet: "bg-accent/[0.04]",
+  success: "bg-success/[0.05]",
+  warning: "bg-warning/[0.06]",
+  danger: "bg-destructive/[0.07]",
+  neutral: "bg-surface",
+};
+
 export function StatCard({ stat }: { stat: DashboardStat }) {
   return (
-    <div className="px-5 py-4 bg-surface">
+    <div className={cn("px-5 py-4", surfaceTone[stat.tone])}>
       <div className="text-[11px] uppercase font-mono tracking-wider text-muted-foreground">
         {stat.label}
       </div>

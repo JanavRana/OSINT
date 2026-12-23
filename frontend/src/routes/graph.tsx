@@ -451,11 +451,11 @@ function Graph() {
   };
 
   return (
-    <AppShell title="Identity Graph Canvas" subtitle="Interactive entity relationship visualizer · Scroll to zoom, drag canvas to pan, drag nodes to reposition">
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-3">
+    <AppShell title="Relationship Graph" subtitle="Interactive entity topology · Scroll to zoom, drag canvas to pan, drag nodes to reposition">
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] border border-border bg-surface rounded-[2px] overflow-hidden">
         {/* Graph area */}
-        <Card className="border-border bg-surface rounded-md overflow-hidden">
-          <div className="flex items-center gap-2 p-2.5 border-b border-border bg-surface-2/40 flex-wrap">
+        <div className="min-w-0 xl:border-r xl:border-border">
+          <div className="flex items-center gap-2 p-2.5 border-b border-border bg-background/60 flex-wrap">
             {/* Investigation selector */}
             <AsyncBoundary resource={invRes}>
               {(investigations) => (
@@ -463,12 +463,12 @@ function Graph() {
                   value={selectedInvId ?? "__none__"}
                   onValueChange={handleInvChange}
                 >
-                  <SelectTrigger className="w-[190px] h-8 bg-surface-2 text-xs font-mono border-border" aria-label="Select investigation">
-                    <Network className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
+                  <SelectTrigger className="w-[210px] h-8 bg-surface text-xs font-mono border-border rounded-[2px]" aria-label="Select investigation">
+                    <Network className="h-3.5 w-3.5 mr-1.5 text-primary" aria-hidden="true" />
                     <SelectValue placeholder="Select investigation…" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">— Sample graph —</SelectItem>
+                    <SelectItem value="__none__">Select investigation…</SelectItem>
                     {investigations.map((inv) => (
                       <SelectItem key={inv.id} value={inv.id}>
                         {inv.name}
@@ -487,39 +487,43 @@ function Graph() {
                 id="graph-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search node label..."
-                className="h-8 pl-8 bg-surface-2 text-xs font-mono border-border"
+                placeholder="Search node label…"
+                className="h-8 pl-8 bg-surface text-xs font-mono border-border rounded-[2px]"
               />
             </div>
 
-            <Button variant="ghost" size="sm" className="gap-1 h-8 text-xs font-mono" onClick={fitToScreen}>
-              <Layers className="h-3.5 w-3.5" aria-hidden="true" /> FIT
+            <Button variant="ghost" size="sm" className="gap-1 h-8 text-xs font-mono rounded-[2px]" onClick={fitToScreen}>
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Fit
             </Button>
 
             {/* Zoom controls */}
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoomChange(zoom - 15)} aria-label="Zoom out">
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-[2px]" onClick={() => handleZoomChange(zoom - 15)} aria-label="Zoom out">
                 <ZoomOut className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
-              <span className="text-xs font-mono w-10 text-center text-muted-foreground">{Math.round(zoom)}%</span>
-              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleZoomChange(zoom + 15)} aria-label="Zoom in">
+              <span className="text-xs font-mono tabular-nums w-11 text-center text-muted-foreground">{Math.round(zoom)}%</span>
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-[2px]" onClick={() => handleZoomChange(zoom + 15)} aria-label="Zoom in">
                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
-              <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Fit to screen" onClick={fitToScreen}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-[2px]" aria-label="Fit to screen" onClick={fitToScreen}>
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
           </div>
 
-          <div className="relative grid-bg h-[600px] overflow-hidden">
+          <div className="relative grid-bg h-[620px] overflow-hidden">
             <AsyncBoundary resource={resource}>
               {(data) => {
                 if (data.nodes.length === 0) {
                   return (
                     <div className="absolute inset-0 flex items-center justify-center">
                       <EmptyState
-                        title="No identifiers found"
-                        description="Run connectors on this investigation to populate the graph."
+                        title={selectedInvId ? "No identifiers found" : "Select an investigation"}
+                        description={
+                          selectedInvId
+                            ? "Run connectors on this investigation to populate the graph."
+                            : "Choose an investigation from the toolbar to inspect its entity graph."
+                        }
                       />
                     </div>
                   );
@@ -550,11 +554,11 @@ function Graph() {
               }}
             </AsyncBoundary>
           </div>
-        </Card>
+        </div>
 
-        {/* Side panel */}
-        <div className="space-y-3">
-          <Card className="p-4 border-border bg-surface rounded-md">
+        {/* Hairline-separated inspector rail */}
+        <aside aria-label="Graph inspector" className="divide-y divide-border bg-surface">
+          <div className="p-5">
             <AsyncBoundary resource={resource}>
               {(data) => {
                 const current: Selection =
@@ -563,12 +567,14 @@ function Graph() {
                     : { node: data.nodes[0] ?? null, edge: null };
                 return (
                   <>
-                    <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                      <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">
+                    <div className="flex items-center justify-between pb-3 border-b border-border/60">
+                      <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground">
                         {current.edge ? "Edge Inspector" : "Node Inspector"}
-                      </h3>
+                      </h2>
                       {current.node?.primary && (
-                        <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-primary bg-primary/10 border border-primary/30 px-1.5 py-0.5 rounded-sm">SEED</span>
+                        <span className="text-[11px] font-mono font-semibold uppercase tracking-wider text-primary bg-primary/10 border border-primary/30 px-1.5 py-0.5 rounded-[2px]">
+                          Seed
+                        </span>
                       )}
                     </div>
                     {current.node && !current.edge && (
@@ -582,55 +588,60 @@ function Graph() {
                 );
               }}
             </AsyncBoundary>
-          </Card>
+          </div>
 
-          <Card className="p-4 border-border bg-surface rounded-md">
-            <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground pb-2 border-b border-border/60">Topology Metrics</h3>
+          <div className="p-5">
+            <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground pb-3 border-b border-border/60">
+              Topology Metrics
+            </h2>
             <AsyncBoundary resource={resource}>
               {(data) => (
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center font-mono">
+                <dl className="mt-3 grid grid-cols-3 divide-x divide-border text-center font-mono">
                   {[
-                    ["NODES", data.nodes.length],
-                    ["EDGES", data.edges.length],
-                    ["TYPES", new Set(data.nodes.map((n) => n.type)).size],
+                    ["Nodes", data.nodes.length],
+                    ["Edges", data.edges.length],
+                    ["Types", new Set(data.nodes.map((n) => n.type)).size],
                   ].map(([l, v]) => (
-                    <div key={l as string} className="p-2 rounded-sm bg-surface-2 border border-border">
-                      <div className="text-base font-bold text-primary">{v}</div>
-                      <div className="text-[9px] uppercase tracking-widest text-muted-foreground mt-0.5">{l}</div>
+                    <div key={l as string} className="px-2">
+                      <dd className="text-xl font-semibold tabular-nums text-foreground">{v}</dd>
+                      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground mt-0.5">{l}</dt>
                     </div>
                   ))}
-                </div>
+                </dl>
               )}
             </AsyncBoundary>
-          </Card>
+          </div>
 
           {/* Search results */}
           {query && (
-            <Card className="p-4 border-border bg-surface rounded-md">
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground pb-2 border-b border-border/60">Query Results</h3>
+            <div className="p-5">
+              <h2 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground pb-3 border-b border-border/60">
+                Query Results
+              </h2>
               <AsyncBoundary resource={resource}>
                 {(data) => {
                   const matches = data.nodes.filter((n) =>
                     n.label.toLowerCase().includes(query.toLowerCase())
                   );
                   if (matches.length === 0) {
-                    return <p className="mt-2 text-xs font-mono text-muted-foreground">No nodes match "{query}"</p>;
+                    return <p className="mt-3 text-xs font-mono text-muted-foreground">No nodes match "{query}"</p>;
                   }
                   return (
-                    <div className="mt-2 space-y-1">
+                    <div className="mt-2 divide-y divide-border/50">
                       {matches.map((n) => {
                         const Icon = iconMap[n.type];
                         return (
                           <button
                             key={n.id}
-                            className="w-full flex items-center gap-2 p-1.5 rounded-sm hover:bg-surface-2 text-xs font-mono border border-border/40"
+                            type="button"
+                            className="w-full flex items-center gap-2 py-2 px-1 hover:bg-surface-2 text-xs font-mono transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                             onClick={() => setSelection({ node: n, edge: null })}
                           >
-                            <span className={cn("h-4 w-4 rounded-full grid place-items-center shrink-0 border", colorMap[n.type])}>
-                              <GraphNodeIcon node={n} defaultIcon={Icon} className="h-2.5 w-2.5" />
+                            <span className={cn("h-5 w-5 rounded-[2px] grid place-items-center shrink-0 border", colorMap[n.type])}>
+                              <GraphNodeIcon node={n} defaultIcon={Icon} className="h-3 w-3" />
                             </span>
                             <span className="truncate text-foreground">{n.label}</span>
-                            <span className="ml-auto text-[10px] text-muted-foreground uppercase">{n.type}</span>
+                            <span className="ml-auto text-[11px] text-muted-foreground uppercase">{n.type}</span>
                           </button>
                         );
                       })}
@@ -638,9 +649,9 @@ function Graph() {
                   );
                 }}
               </AsyncBoundary>
-            </Card>
+            </div>
           )}
-        </div>
+        </aside>
       </div>
     </AppShell>
   );

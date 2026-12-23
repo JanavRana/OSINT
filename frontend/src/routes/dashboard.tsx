@@ -1,23 +1,22 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { isAuthenticated } from "@/lib/auth";
 import { AppShell } from "@/components/app-shell";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import {
-  Plus, Fingerprint, Network, FileText,
-  CheckCircle2, XCircle, Clock3, Activity,
-  Zap, TrendingUp, Search, Layers, GitMerge,
-  ShieldCheck, ChevronRight,
+  Plus,
+  ArrowUpRight,
+  ShieldCheck,
+  Search,
+  Activity,
+  Layers,
+  GitMerge,
+  Network,
+  FileText,
 } from "lucide-react";
 import { AsyncBoundary, EmptyState, LoadingState } from "@/components/states";
-import { StatCard } from "@/components/dashboard/stat-card";
-import { SectionCard, ViewAllLink } from "@/components/section-card";
-import { InvestigationRow } from "@/components/investigations/investigation-row";
 import { TimelineFeedItem } from "@/components/timeline/timeline-feed-item";
 import { StatusBadge } from "@/components/badges";
 import {
-  useDashboardStats,
   useInvestigations,
   useTimeline,
   useConnectors,
@@ -34,18 +33,21 @@ export const Route = createFileRoute("/dashboard")({
   head: () => ({
     meta: [
       { title: "Dashboard — IntelWeave" },
-      { name: "description", content: "Overview of active investigations, connector health, and recent intelligence events." },
+      {
+        name: "description",
+        content: "Asymmetric OSINT investigation desk with deterministic pipeline provenance and real-time case status.",
+      },
     ],
   }),
   component: Dashboard,
 });
 
-const quickActions = [
-  { icon: Fingerprint, label: "Identity Profile", to: "/identity" as const, tone: "accent" as const },
-  { icon: Network, label: "Graph View", to: "/graph" as const, tone: "primary" as const },
-  { icon: Clock3, label: "Timeline", to: "/timeline" as const, tone: "primary" as const },
-  { icon: FileText, label: "Reports", to: "/reports" as const, tone: "accent" as const },
-];
+const VERIFIED_CONFIDENCE_THRESHOLD = 0.7;
+
+function formatShortId(id: string): string {
+  if (/^INV-\d+$/i.test(id)) return id.toUpperCase();
+  return id.replace(/-/g, "").slice(0, 6).toUpperCase();
+}
 
 function getMostRecentInvestigation(investigations: Investigation[] | undefined): Investigation | undefined {
   if (!investigations || investigations.length === 0) return undefined;
@@ -54,524 +56,552 @@ function getMostRecentInvestigation(investigations: Investigation[] | undefined)
   )[0];
 }
 
-// ─── Recent Timeline Events (case-scoped, honest empty/loading/error) ────────
+// ─── Band 1: Open-Canvas Workspace Pulse (replaces 4 KPI cards) ──────────────
 
-function RecentTimelinePanel({ invRes }: { invRes: AsyncResource<Investigation[]> }) {
-  const recent = getMostRecentInvestigation(invRes.data);
-  const timelineRes = useTimeline(recent?.id);
-
+function WorkspacePulse({ invRes }: { invRes: AsyncResource<Investigation[]> }) {
   return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-border/60">
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">
-          Recent Timeline Events
-        </h3>
-        {recent && (
-          <Link
-            to="/investigations/$id"
-            params={{ id: recent.id }}
-            className="text-[10px] font-mono text-muted-foreground hover:text-primary transition-colors truncate max-w-[140px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
-            title={`View timeline for ${recent.name}`}
-          >
-            {recent.name}
-          </Link>
-        )}
-      </div>
-      <div className="mt-2 space-y-2.5">
-        <AsyncBoundary
-          resource={invRes}
-          loading={<LoadingState className="py-6" title="Loading investigations…" />}
-          errorTitle="Could not load timeline source"
-          empty={
-            <EmptyState
-              title="No investigations yet"
-              description="Start an investigation to capture dated timeline events."
-              className="py-6"
-            />
-          }
-          isEmpty={(list) => list.length === 0}
-        >
-          {() => (
-            <AsyncBoundary
-              resource={timelineRes}
-              loading={<LoadingState className="py-6" title="Loading timeline events…" />}
-              errorTitle="Could not load timeline events"
-              empty={
-                <EmptyState
-                  title="No dated events"
-                  description="This investigation has no timestamped observations yet."
-                  className="py-6"
-                />
-              }
-              isEmpty={(events) => events.length === 0}
-            >
-              {(events) => (
-                <>
-                  {events.slice(0, 4).map((e) => (
-                    <TimelineFeedItem key={e.id} event={e} />
-                  ))}
-                </>
-              )}
-            </AsyncBoundary>
-          )}
-        </AsyncBoundary>
-      </div>
-    </Card>
+    <section
+      aria-label="Workspace overview"
+      className="pb-8 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+    >
+      <AsyncBoundary
+        resource={invRes}
+        loading={<LoadingState className="py-4" title="Loading workspace…" />}
+        errorTitle="Could not load workspace summary"
+      >
+        {(investigations) => {
+          const total = investigations.length;
+          const completed = investigations.filter((i) => i.status === "completed").length;
+          const inProgress = investigations.filter(
+            (i) => i.status === "active" || i.status === "pending",
+          ).length;
+          const failed = investigations.filter((i) => i.status === "failed").length;
+
+          const completedPct = total > 0 ? (completed / total) * 100 : 0;
+          const inProgressPct = total > 0 ? (inProgress / total) * 100 : 0;
+          const failedPct = total > 0 ? (failed / total) * 100 : 0;
+
+          return (
+            <>
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  <span className="text-[44px] sm:text-[54px] font-display font-semibold tracking-[-0.045em] leading-[0.95] tabular-nums text-foreground">
+                    {total}
+                  </span>
+                  <span className="text-xl sm:text-2xl font-display font-normal tracking-[-0.02em] text-muted-foreground">
+                    {total === 1 ? "investigation on record" : "investigations on record"}
+                  </span>
+                </div>
+                <p className="mt-2.5 text-sm text-muted-foreground max-w-xl">
+                  {total === 0
+                    ? "Submit a seed identifier to execute fault-isolated OSINT connectors and build a traceable dossier."
+                    : "Deterministic evidence pipeline — every normalized observation traces to its source connector and confidence rule."}
+                </p>
+              </div>
+
+              {/* Segmented proportional ratio bar + inline counts */}
+              <div className="w-full lg:w-[380px] shrink-0">
+                <div
+                  className="flex h-[5px] w-full overflow-hidden rounded-[1px] bg-[var(--track)] gap-[2px]"
+                  role="img"
+                  aria-label={`${completed} completed, ${inProgress} in progress, ${failed} failed`}
+                >
+                  {completedPct > 0 && (
+                    <div
+                      className="h-full bg-success transition-all duration-500"
+                      style={{ width: `${completedPct}%` }}
+                    />
+                  )}
+                  {inProgressPct > 0 && (
+                    <div
+                      className="h-full bg-primary transition-all duration-500"
+                      style={{ width: `${inProgressPct}%` }}
+                    />
+                  )}
+                  {failedPct > 0 && (
+                    <div
+                      className="h-full bg-destructive transition-all duration-500"
+                      style={{ width: `${failedPct}%` }}
+                    />
+                  )}
+                </div>
+
+                <dl className="mt-3 flex items-center justify-between gap-4 font-mono text-xs tabular-nums">
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      Completed
+                    </dt>
+                    <dd className={cn("mt-0.5 text-base font-semibold", completed > 0 ? "text-success" : "text-foreground")}>
+                      {completed}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      In Progress
+                    </dt>
+                    <dd className={cn("mt-0.5 text-base font-semibold", inProgress > 0 ? "text-primary" : "text-foreground")}>
+                      {inProgress}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                      Failed
+                    </dt>
+                    <dd className={cn("mt-0.5 text-base font-semibold", failed > 0 ? "text-destructive" : "text-foreground")}>
+                      {failed}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </>
+          );
+        }}
+      </AsyncBoundary>
+    </section>
   );
 }
 
-// ─── Deterministic Pipeline Overview ─────────────────────────────────────────
+// ─── Left Column: Hairline-Ruled Investigation Ledger ────────────────────────
 
-const VERIFIED_CONFIDENCE_THRESHOLD = 0.7;
+function InvestigationLedger({ invRes }: { invRes: AsyncResource<Investigation[]> }) {
+  return (
+    <section aria-label="Recent investigations" className="min-w-0">
+      <div className="flex items-baseline justify-between gap-3 pb-4 border-b border-border">
+        <h2 className="font-display text-sm font-semibold tracking-tight text-foreground">
+          Case Ledger
+        </h2>
+        <Link
+          to="/investigations"
+          className="inline-flex items-center gap-1 text-xs font-mono text-muted-foreground hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
+        >
+          View all <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
 
-function PipelineOverviewStrip({
+      <AsyncBoundary
+        resource={invRes}
+        loading={<LoadingState className="py-16" title="Loading case ledger…" />}
+        errorTitle="Could not load investigations"
+        isEmpty={(list) => list.length === 0}
+        empty={
+          <EmptyState
+            className="py-20"
+            title="No investigations yet"
+            description="Submit a username, email, phone, domain, IP, MAC, or crypto wallet to begin your first investigation."
+            action={
+              <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs">
+                <Link to="/investigations/new">
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Start Investigation
+                </Link>
+              </Button>
+            }
+          />
+        }
+      >
+        {(list) => {
+          const sorted = [...list].sort(
+            (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+          );
+          return (
+            <ul className="divide-y divide-border" aria-label="Most recently updated investigations">
+              {sorted.slice(0, 8).map((inv) => {
+                const shortId = formatShortId(inv.id);
+                return (
+                  <li key={inv.id}>
+                    <Link
+                      to="/investigations/$id"
+                      params={{ id: inv.id }}
+                      className="group grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[72px_minmax(0,1fr)_104px_auto] items-center gap-x-4 gap-y-2 py-4 px-2 -mx-2 hover:bg-surface transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+                    >
+                      {/* Short ID */}
+                      <span
+                        className="hidden sm:block font-mono text-[11px] font-medium tabular-nums text-muted-foreground group-hover:text-primary transition-colors"
+                        title={`Investigation ID: ${inv.id}`}
+                      >
+                        {shortId}
+                      </span>
+
+                      {/* Title + target */}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-display text-[15px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
+                            {inv.name}
+                          </span>
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-primary transition-all shrink-0"
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-2 text-xs font-mono text-muted-foreground min-w-0">
+                          <span className="truncate">{inv.target || "—"}</span>
+                          <span className="hidden md:inline shrink-0 opacity-40">·</span>
+                          <time className="hidden md:inline shrink-0 tabular-nums">
+                            {fmtDate(inv.updatedAt)}
+                          </time>
+                        </div>
+                      </div>
+
+                      {/* Hairline progress meter */}
+                      <div className="hidden sm:flex items-center gap-2 justify-end">
+                        <div
+                          className="h-[2px] w-14 bg-[var(--track)] overflow-hidden"
+                          role="progressbar"
+                          aria-label={`${inv.name} progress`}
+                          aria-valuenow={inv.progress}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                        >
+                          <div
+                            className={cn(
+                              "h-full transition-all",
+                              inv.status === "failed"
+                                ? "bg-destructive"
+                                : inv.status === "completed"
+                                  ? "bg-success"
+                                  : "bg-primary",
+                            )}
+                            style={{ width: `${inv.progress}%` }}
+                          />
+                        </div>
+                        <span className="font-mono text-[11px] tabular-nums text-muted-foreground w-8 text-right">
+                          {inv.progress}%
+                        </span>
+                      </div>
+
+                      {/* Status stamp */}
+                      <div className="justify-self-end">
+                        <StatusBadge status={inv.status} />
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          );
+        }}
+      </AsyncBoundary>
+    </section>
+  );
+}
+
+// ─── Right Rail: Vertical Forensic Pipeline Spine & Latest Case Evidence ─────
+
+function LatestCaseRail({
   recent,
+  invRes,
   connectorsRes,
   identifiersRes,
 }: {
   recent: Investigation | undefined;
+  invRes: AsyncResource<Investigation[]>;
   connectorsRes: AsyncResource<Connector[]>;
   identifiersRes: AsyncResource<Identifier[]>;
 }) {
-  const connectors = recent && !connectorsRes.isLoading && !connectorsRes.error ? (connectorsRes.data ?? []) : [];
-  const identifiers = recent && !identifiersRes.isLoading && !identifiersRes.error ? (identifiersRes.data ?? []) : [];
+  const timelineRes = useTimeline(recent?.id);
+
+  const connectors =
+    recent && !connectorsRes.isLoading && !connectorsRes.error ? (connectorsRes.data ?? []) : [];
+  const identifiers =
+    recent && !identifiersRes.isLoading && !identifiersRes.error ? (identifiersRes.data ?? []) : [];
 
   const totalConn = connectors.length;
   const succeededConn = connectors.filter((c) => c.status === "success").length;
+  const runningConn = connectors.filter((c) => c.status === "running").length;
   const failedConn = connectors.filter((c) => c.status === "failed").length;
+  const queuedConn = connectors.filter((c) => c.status === "queued").length;
 
   const totalIds = identifiers.length;
-  const highConfidence = identifiers.filter((i) => i.confidence >= VERIFIED_CONFIDENCE_THRESHOLD).length;
-  const inferred = totalIds - highConfidence;
+  const verifiedCount = identifiers.filter((i) => i.confidence >= VERIFIED_CONFIDENCE_THRESHOLD).length;
+  const inferredCount = totalIds - verifiedCount;
+  const verifiedPct = totalIds > 0 ? (verifiedCount / totalIds) * 100 : 0;
 
-  const steps: Array<{
-    key: string;
+  const spineSteps: Array<{
+    num: string;
     label: string;
-    desc: string;
-    meta?: string;
-    metaTone?: string;
+    detail: string;
+    nodeClass: string;
     icon: typeof Search;
     to?: "/investigations/new" | "/investigations/$id" | "/graph" | "/reports";
     params?: { id: string };
+    extra?: React.ReactNode;
   }> = [
     {
-      key: "identifier",
+      num: "01",
       label: "Identifier",
-      desc: "Seed input",
-      meta: recent?.seedType ? recent.seedType.toUpperCase() : "9 types supported",
-      metaTone: "text-muted-foreground",
+      detail: recent?.seedType ? `Seed: ${recent.seedType.toUpperCase()}` : "9 supported identifier types",
+      nodeClass: "border-foreground/50 bg-background text-foreground",
       icon: Search,
       to: "/investigations/new",
     },
     {
-      key: "connectors",
+      num: "02",
       label: "Connectors",
-      desc: "Fault-isolated runs",
-      meta:
+      detail:
         totalConn > 0
           ? failedConn > 0
-            ? `${succeededConn}/${totalConn} ok · ${failedConn} isolated`
-            : `${succeededConn}/${totalConn} ok`
-          : "Independent sources",
-      metaTone: totalConn > 0 ? (failedConn > 0 ? "text-warning" : "text-success") : "text-muted-foreground",
+            ? `${succeededConn}/${totalConn} succeeded · ${failedConn} isolated`
+            : `${succeededConn}/${totalConn} succeeded`
+          : "Independent fault-isolated execution",
+      nodeClass:
+        totalConn > 0
+          ? failedConn > 0
+            ? "border-warning bg-warning/15 text-warning"
+            : "border-success bg-success/15 text-success"
+          : "border-accent bg-accent/10 text-accent",
       icon: Activity,
       to: recent ? "/investigations/$id" : undefined,
       params: recent ? { id: recent.id } : undefined,
+      extra:
+        totalConn > 0 ? (
+          <div className="mt-2.5">
+            <div className="flex h-[4px] w-full overflow-hidden bg-[var(--track)] gap-[2px]">
+              {succeededConn > 0 && (
+                <div className="bg-success" style={{ width: `${(succeededConn / totalConn) * 100}%` }} />
+              )}
+              {runningConn > 0 && (
+                <div className="bg-primary" style={{ width: `${(runningConn / totalConn) * 100}%` }} />
+              )}
+              {queuedConn > 0 && (
+                <div className="bg-muted-foreground/50" style={{ width: `${(queuedConn / totalConn) * 100}%` }} />
+              )}
+              {failedConn > 0 && (
+                <div className="bg-destructive" style={{ width: `${(failedConn / totalConn) * 100}%` }} />
+              )}
+            </div>
+            {failedConn > 0 && (
+              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-mono text-warning">
+                <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                {failedConn} failed {failedConn === 1 ? "source" : "sources"} isolated from case results
+              </p>
+            )}
+          </div>
+        ) : undefined,
     },
     {
-      key: "normalize",
+      num: "03",
       label: "Normalize",
-      desc: "Common schema",
-      meta: totalIds > 0 ? `${totalIds} ${totalIds === 1 ? "entity" : "entities"}` : "Structured facts",
-      metaTone: totalIds > 0 ? "text-primary" : "text-muted-foreground",
+      detail: totalIds > 0 ? `${totalIds} normalized ${totalIds === 1 ? "entity" : "entities"}` : "Common fact schema",
+      nodeClass: totalIds > 0 ? "border-accent bg-accent/15 text-accent" : "border-border bg-background text-muted-foreground",
       icon: Layers,
     },
     {
-      key: "correlate",
+      num: "04",
       label: "Correlate",
-      desc: "Rule-based scoring",
-      meta:
+      detail:
         totalIds > 0
-          ? `${highConfidence} high-conf · ${inferred} inferred`
-          : "Traceable confidence",
-      metaTone: totalIds > 0 ? (inferred > 0 ? "text-warning" : "text-success") : "text-muted-foreground",
+          ? `${verifiedCount} high-conf (≥70%) · ${inferredCount} inferred`
+          : "Rule-based deterministic scoring",
+      nodeClass: totalIds > 0 ? "border-primary bg-primary/15 text-primary" : "border-border bg-background text-muted-foreground",
       icon: GitMerge,
+      extra:
+        totalIds > 0 ? (
+          <div className="mt-2.5 flex items-center gap-2">
+            <div className="relative h-[4px] flex-1 bg-[var(--track)] overflow-visible flex">
+              <div className="bg-success h-full" style={{ width: `${verifiedPct}%` }} />
+              <div className="bg-warning h-full" style={{ width: `${100 - verifiedPct}%` }} />
+            </div>
+            <span className="text-[11px] font-mono tabular-nums text-muted-foreground shrink-0">
+              {Math.round(verifiedPct)}%
+            </span>
+          </div>
+        ) : undefined,
     },
     {
-      key: "graph",
+      num: "05",
       label: "Graph / Timeline",
-      desc: "Links & real dates",
-      meta: "Explore evidence",
-      metaTone: "text-muted-foreground",
+      detail: "Relationships & observed dates",
+      nodeClass: "border-primary/60 bg-background text-primary",
       icon: Network,
       to: "/graph",
     },
     {
-      key: "report",
+      num: "06",
       label: "PDF Report",
-      desc: "Case documentation",
-      meta: "Export artifact",
-      metaTone: "text-muted-foreground",
+      detail: "Exportable case dossier",
+      nodeClass: "border-success/60 bg-background text-success",
       icon: FileText,
       to: "/reports",
     },
   ];
 
   return (
-    <Card className="mt-4 p-4 border-border bg-surface rounded-md">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-border/60">
-        <div className="min-w-0">
-          <h2 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">
-            Investigation Pipeline
-          </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Every fact traces to its source connector and deterministic confidence rule.
-          </p>
+    <aside aria-label="Latest investigation pipeline and evidence" className="min-w-0 lg:pl-8">
+      {/* Rail Header */}
+      <div className="pb-4 border-b border-border">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+          {recent ? "Active Focus · Latest Case" : "Deterministic Pipeline"}
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-          {recent && (
-            <Link
-              to="/investigations/$id"
-              params={{ id: recent.id }}
-              className="text-muted-foreground hover:text-primary transition-colors truncate max-w-[180px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
-              title={`Latest investigation: ${recent.name}`}
-            >
-              Latest: {recent.name}
-            </Link>
-          )}
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm border",
-              failedConn > 0
-                ? "border-warning/40 bg-warning/10 text-warning"
-                : "border-border bg-surface-2 text-muted-foreground",
-            )}
+        {recent ? (
+          <Link
+            to="/investigations/$id"
+            params={{ id: recent.id }}
+            className="mt-1 group inline-flex items-baseline gap-2 max-w-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
           >
-            <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
-            {failedConn > 0
-              ? `Fault isolation active (${failedConn} isolated)`
-              : "Per-connector fault isolation"}
-          </span>
-        </div>
+            <h2 className="font-display text-xl font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors truncate">
+              {recent.name}
+            </h2>
+            <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary shrink-0" aria-hidden="true" />
+          </Link>
+        ) : (
+          <h2 className="mt-1 font-display text-xl font-semibold tracking-tight text-foreground">
+            Chain of Evidence
+          </h2>
+        )}
       </div>
 
-      <ol className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 border border-border divide-y sm:divide-y-0 sm:divide-x divide-border rounded-[2px] overflow-hidden" aria-label="OSINT investigation pipeline stages">
-        {steps.map((step, idx) => {
+      {/* Vertical Forensic Spine Visualization */}
+      <ol className="relative mt-5 space-y-5" aria-label="Investigation pipeline stages">
+        {/* Continuous vertical hairline track */}
+        <span
+          aria-hidden="true"
+          className="absolute left-[13px] top-3 bottom-3 w-px bg-border pointer-events-none"
+        />
+        {spineSteps.map((step) => {
           const Icon = step.icon;
-          const body = (
-            <div className="flex flex-col justify-between gap-3 h-full">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono tabular-nums text-muted-foreground">
-                  0{idx + 1}
+          const content = (
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                  {step.label}
                 </span>
-                <Icon className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  {step.num}
+                </span>
               </div>
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-foreground truncate">{step.label}</div>
-                <div className="text-xs text-muted-foreground truncate mt-0.5">{step.desc}</div>
-              </div>
-              {step.meta && (
-                <div className={cn("text-[11px] font-mono truncate pt-2 border-t border-border/60", step.metaTone)}>
-                  {step.meta}
-                </div>
-              )}
+              <p className="mt-0.5 text-xs font-mono text-muted-foreground truncate">
+                {step.detail}
+              </p>
+              {step.extra}
             </div>
           );
 
           return (
-            <li key={step.key} className="min-w-0 bg-surface">
+            <li key={step.num} className="relative flex items-start gap-3.5">
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "relative z-10 h-7 w-7 rounded-[2px] border grid place-items-center shrink-0 mt-0.5",
+                  step.nodeClass,
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </div>
               {step.to === "/investigations/$id" && step.params ? (
                 <Link
                   to="/investigations/$id"
                   params={step.params}
-                  className="block h-full p-3.5 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+                  className="group min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
                 >
-                  {body}
+                  {content}
                 </Link>
               ) : step.to && step.to !== "/investigations/$id" ? (
                 <Link
                   to={step.to}
-                  className="block h-full p-3.5 hover:bg-surface-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary"
+                  className="group min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
                 >
-                  {body}
+                  {content}
                 </Link>
               ) : (
-                <div className="h-full p-3.5 bg-surface-2/35">
-                  {body}
-                </div>
+                content
               )}
             </li>
           );
         })}
       </ol>
-    </Card>
-  );
-}
 
-// ─── Connector Status Panel ──────────────────────────────────────────────────
-
-function ConnectorStatusPanel({
-  invRes,
-  connectorsRes,
-}: {
-  invRes: AsyncResource<Investigation[]>;
-  connectorsRes: AsyncResource<Connector[]>;
-}) {
-  const recent = getMostRecentInvestigation(invRes.data);
-
-  return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-border/60">
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Connector Status</h3>
-        {recent && (
-          <Link
-            to="/investigations/$id"
-            params={{ id: recent.id }}
-            className="text-[10px] font-mono text-muted-foreground hover:text-primary transition-colors truncate max-w-[140px] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded-sm"
-            title={`Open ${recent.name}`}
-          >
-            Target: {recent.name}
-          </Link>
-        )}
-      </div>
-
-      <AsyncBoundary
-        resource={invRes}
-        loading={<LoadingState className="py-6" title="Loading investigations…" />}
-        errorTitle="Could not load investigations"
-        empty={
-          <EmptyState
-            title="No investigations yet"
-            description="Create an investigation to execute OSINT connectors."
-            className="py-6"
-          />
-        }
-        isEmpty={(list) => list.length === 0}
-      >
-        {() => (
-          <AsyncBoundary
-            resource={connectorsRes}
-            loading={<LoadingState className="py-6" title="Loading connector results…" />}
-            errorTitle="Could not load connector status"
-            empty={
-              <EmptyState
-                title="No connector runs yet"
-                description="Run this investigation to see connector results here."
-                className="py-6"
-              />
-            }
-            isEmpty={(list) => list.length === 0}
-          >
-            {(connectors) => {
-              const success = connectors.filter((c) => c.status === "success").length;
-              const failed = connectors.filter((c) => c.status === "failed").length;
-              const running = connectors.filter((c) => c.status === "running").length;
-              const queued = connectors.filter((c) => c.status === "queued").length;
-
-              const stats = [
-                { label: "SUCCESS", count: success, icon: CheckCircle2, color: "text-success" },
-                { label: "RUNNING", count: running, icon: Activity, color: "text-primary" },
-                { label: "FAILED", count: failed, icon: XCircle, color: "text-destructive" },
-                { label: "QUEUED", count: queued, icon: Clock3, color: "text-muted-foreground" },
-              ];
-
-              return (
-                <>
-                  <div className="grid grid-cols-2 gap-2 mb-3">
-                    {stats.map((s) => {
-                      const Icon = s.icon;
-                      return (
-                        <div key={s.label} className="flex items-center gap-2 p-2 rounded-sm bg-surface-2 border border-border">
-                          <Icon className={cn("h-3.5 w-3.5 shrink-0", s.color)} />
-                          <div>
-                            <div className="text-sm font-mono font-bold text-foreground">{s.count}</div>
-                            <div className="text-[9px] font-mono text-muted-foreground">{s.label}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {failed > 0 && (
-                    <div
-                      role="note"
-                      className="mb-3 px-2.5 py-1.5 rounded-sm border border-destructive/30 bg-destructive/10 text-[11px] text-foreground"
-                    >
-                      {success > 0
-                        ? `${failed} failed ${failed === 1 ? "source" : "sources"} isolated — ${success} completed ${success === 1 ? "source remains" : "sources remain"} valid.`
-                        : `${failed} ${failed === 1 ? "source" : "sources"} failed — open the investigation to inspect errors.`}
-                    </div>
-                  )}
-
-                  {/* Mini connector list */}
-                  <div className="space-y-1 max-h-36 overflow-y-auto divide-y divide-border/30">
-                    {connectors.slice(0, 6).map((c) => (
-                      <div key={c.id} className="pt-1.5 first:pt-0">
-                        <div className="flex items-center gap-2 text-xs">
-                          <StatusBadge status={c.status} />
-                          <span className="flex-1 truncate text-muted-foreground font-mono text-[11px]">{c.name}</span>
-                          <span className="font-mono text-[10px] text-muted-foreground/70">{c.runtime}</span>
-                        </div>
-                        {c.status === "failed" && c.errorMessage && (
-                          <p
-                            className="mt-0.5 text-[10px] font-mono text-destructive/90 truncate"
-                            title={c.errorMessage}
-                          >
-                            {c.errorMessage}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              );
-            }}
-          </AsyncBoundary>
-        )}
-      </AsyncBoundary>
-    </Card>
-  );
-}
-
-// ─── Execution Summary Panel ─────────────────────────────────────────────────
-
-function ExecutionSummaryPanel({ invRes }: { invRes: AsyncResource<Investigation[]> }) {
-  return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center gap-2 pb-3 mb-3 border-b border-border/60">
-        <Zap className="h-3.5 w-3.5 text-primary" />
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Execution Summary</h3>
-      </div>
-
-      <AsyncBoundary
-        resource={invRes}
-        loading={<LoadingState className="py-6" title="Loading summary…" />}
-        errorTitle="Could not load execution summary"
-      >
-        {(investigations) => {
-          const completed = investigations.filter((i) => i.status === "completed").length;
-          const active = investigations.filter((i) => i.status === "active").length;
-          const pending = investigations.filter((i) => i.status === "pending").length;
-          const failed = investigations.filter((i) => i.status === "failed").length;
-          const inProgress = active + pending;
-          const terminal = completed + failed;
-          const reliabilityPct = terminal > 0 ? Math.round((completed / terminal) * 100) : null;
-
-          return (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-muted-foreground">Case Completion Rate</span>
-                <span
-                  className={cn(
-                    "font-bold tabular-nums",
-                    reliabilityPct === null
-                      ? "text-muted-foreground"
-                      : reliabilityPct === 100
-                        ? "text-success"
-                        : reliabilityPct >= 50
-                          ? "text-warning"
-                          : "text-destructive",
-                  )}
-                >
-                  {reliabilityPct === null ? "—" : `${reliabilityPct}%`}
-                </span>
-              </div>
-              <Progress
-                value={reliabilityPct ?? 0}
-                aria-label="Case completion rate"
-                className="h-1.5 bg-[var(--track)]"
-              />
-              <p className="text-[11px] font-mono text-muted-foreground">
-                {terminal === 0
-                  ? "No completed or failed investigations yet."
-                  : `${completed} of ${terminal} finished ${terminal === 1 ? "run" : "runs"} completed`}
-              </p>
-              <div className="grid grid-cols-3 gap-2 mt-3 font-mono">
-                {[
-                  { label: "IN PROGRESS", value: inProgress, color: "text-primary" },
-                  { label: "COMPLETED", value: completed, color: "text-success" },
-                  { label: "FAILED", value: failed, color: "text-destructive" },
-                ].map((s) => (
-                  <div key={s.label} className="text-center p-2 rounded-sm bg-surface-2 border border-border">
-                    <div className={cn("text-base font-bold tabular-nums", s.color)}>{s.value}</div>
-                    <div className="text-[9px] text-muted-foreground">{s.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        }}
-      </AsyncBoundary>
-    </Card>
-  );
-}
-
-// ─── Activity Feed ───────────────────────────────────────────────────────────
-
-function ActivityFeedPanel({ invRes }: { invRes: AsyncResource<Investigation[]> }) {
-  return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center justify-between pb-3 mb-3 border-b border-border/60">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="h-3.5 w-3.5 text-accent" />
-          <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Recent Activity Log</h3>
+      {/* Connector diagnostics (only when latest case has failed or running items) */}
+      {recent && connectors.length > 0 && (
+        <div className="mt-8 pt-6 border-t border-border">
+          <div className="flex items-baseline justify-between gap-2 mb-3">
+            <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground">
+              Latest Connector Runs
+            </h3>
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              {succeededConn}/{totalConn} ok
+            </span>
+          </div>
+          <ul className="divide-y divide-border/60">
+            {connectors.slice(0, 5).map((c) => (
+              <li key={c.id} className="py-2 first:pt-0">
+                <div className="flex items-center gap-2 text-xs">
+                  <StatusBadge status={c.status} />
+                  <span className="flex-1 truncate font-mono text-[11px] text-foreground">
+                    {c.name}
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {c.runtime}
+                  </span>
+                </div>
+                {c.status === "failed" && c.errorMessage && (
+                  <p
+                    className="mt-1 text-[11px] font-mono text-destructive truncate"
+                    title={c.errorMessage}
+                  >
+                    {c.errorMessage}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-        <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
-          Latest 6
-        </span>
+      )}
+
+      {/* Case-scoped dated observations */}
+      <div className="mt-8 pt-6 border-t border-border">
+        <div className="flex items-baseline justify-between gap-2 mb-3">
+          <h3 className="font-display text-xs font-semibold uppercase tracking-wider text-foreground">
+            Dated Observations
+          </h3>
+          {recent && (
+            <Link
+              to="/timeline"
+              className="font-mono text-[11px] text-muted-foreground hover:text-primary transition-colors"
+            >
+              Timeline →
+            </Link>
+          )}
+        </div>
+        <AsyncBoundary
+          resource={invRes}
+          loading={<LoadingState className="py-4" title="Loading…" />}
+          errorTitle="Could not load observations"
+          isEmpty={(list) => list.length === 0}
+          empty={
+            <p className="text-xs text-muted-foreground">
+              No investigations yet — timestamps appear after connector execution.
+            </p>
+          }
+        >
+          {() => (
+            <AsyncBoundary
+              resource={timelineRes}
+              loading={<LoadingState className="py-4" title="Loading dated events…" />}
+              errorTitle="Could not load timeline events"
+              isEmpty={(events) => events.length === 0}
+              empty={
+                <p className="text-xs text-muted-foreground">
+                  No dated observations recorded for this case yet.
+                </p>
+              }
+            >
+              {(events) => (
+                <div className="space-y-3">
+                  {events.slice(0, 4).map((e) => (
+                    <TimelineFeedItem key={e.id} event={e} />
+                  ))}
+                </div>
+              )}
+            </AsyncBoundary>
+          )}
+        </AsyncBoundary>
       </div>
-
-      <AsyncBoundary
-        resource={invRes}
-        loading={<LoadingState className="py-6" title="Loading activity…" />}
-        errorTitle="Could not load recent activity"
-        empty={
-          <EmptyState
-            title="No activity yet"
-            description="Start an investigation to see activity."
-            className="py-6"
-          />
-        }
-        isEmpty={(list) => list.length === 0}
-      >
-        {(investigations) => {
-          const recent = [...investigations]
-            .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-            .slice(0, 6);
-
-          return (
-            <div className="space-y-1.5">
-              {recent.map((inv) => (
-                <Link
-                  key={inv.id}
-                  to="/investigations/$id"
-                  params={{ id: inv.id }}
-                  className="flex items-center gap-2.5 p-2 rounded-sm bg-surface-2/40 hover:bg-surface-3 transition border border-border/40 group"
-                >
-                  <StatusBadge status={inv.status} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-medium truncate group-hover:text-primary transition-colors text-foreground">
-                      {inv.name}
-                    </div>
-                    <div className="text-[10px] text-muted-foreground font-mono truncate">{inv.target || "—"}</div>
-                  </div>
-                  <time className="text-[10px] font-mono text-muted-foreground shrink-0">
-                    {fmtDate(inv.updatedAt)}
-                  </time>
-                </Link>
-              ))}
-            </div>
-          );
-        }}
-      </AsyncBoundary>
-    </Card>
+    </aside>
   );
 }
 
-// ─── Dashboard page ──────────────────────────────────────────────────────────
+// ─── Dashboard Page ──────────────────────────────────────────────────────────
 
 function Dashboard() {
-  const statsRes = useDashboardStats();
   const invRes = useInvestigations();
   const recent = getMostRecentInvestigation(invRes.data);
   const connectorsRes = useConnectors(recent?.id);
@@ -580,82 +610,32 @@ function Dashboard() {
   return (
     <AppShell
       title="Dashboard"
-      subtitle="Workspace summary and latest deterministic OSINT investigation"
+      subtitle="Open-source investigation workspace"
       actions={
-        <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs font-medium rounded-sm">
+        <Button
+          asChild
+          size="sm"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs font-medium rounded-[2px]"
+        >
           <Link to="/investigations/new">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New Investigation
           </Link>
         </Button>
       }
     >
-      {/* Workspace summary strip: single flat hairline-divided ledger (zero SaaS KPI cards) */}
-      <AsyncBoundary resource={statsRes}>
-        {(stats) => (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-border bg-surface divide-y sm:divide-y-0 sm:divide-x divide-border rounded-md overflow-hidden">
-            {stats.map((s) => (
-              <StatCard key={s.label} stat={s} />
-            ))}
-          </div>
-        )}
-      </AsyncBoundary>
+      <WorkspacePulse invRes={invRes} />
 
-      {/* Deterministic pipeline overview */}
-      <PipelineOverviewStrip
-        recent={recent}
-        connectorsRes={connectorsRes}
-        identifiersRes={identifiersRes}
-      />
-
-      {/* Main content grid: Recent Investigations + Case-scoped Timeline */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3 mt-4">
-        <SectionCard
-          title="Recent Investigations"
-          subtitle="Sorted by latest update"
-          className="xl:col-span-2"
-          action={<ViewAllLink to="/investigations" />}
-        >
-          <AsyncBoundary
-            resource={invRes}
-            isEmpty={(list) => list.length === 0}
-            empty={
-              <EmptyState
-                title="No investigations yet"
-                description="Submit a username, email, domain, IP, or wallet to run your first deterministic pipeline."
-                action={
-                  <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 text-xs">
-                    <Link to="/investigations/new">
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Start Investigation
-                    </Link>
-                  </Button>
-                }
-              />
-            }
-          >
-            {(list) => {
-              const sorted = [...list].sort(
-                (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-              );
-              return (
-                <div className="space-y-1.5">
-                  {sorted.slice(0, 5).map((inv) => (
-                    <InvestigationRow key={inv.id} investigation={inv} />
-                  ))}
-                </div>
-              );
-            }}
-          </AsyncBoundary>
-        </SectionCard>
-
-        <RecentTimelinePanel invRes={invRes} />
-      </div>
-
-      {/* Bottom row: Connector status (latest case) + Case completion summary */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
-        <ConnectorStatusPanel invRes={invRes} connectorsRes={connectorsRes} />
-        <ExecutionSummaryPanel invRes={invRes} />
+      <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.55fr_1fr] gap-y-10 lg:gap-y-0">
+        <div className="min-w-0 lg:pr-8 lg:border-r lg:border-border">
+          <InvestigationLedger invRes={invRes} />
+        </div>
+        <LatestCaseRail
+          recent={recent}
+          invRes={invRes}
+          connectorsRes={connectorsRes}
+          identifiersRes={identifiersRes}
+        />
       </div>
     </AppShell>
   );
 }
-

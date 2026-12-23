@@ -51,6 +51,45 @@ export interface ThemeSettings {
   accentColor?: string; // CSS color value for accent
 }
 
+export interface ThemePresetDefinition {
+  name: string;
+  primary: string; // dark mode primary
+  accent: string; // dark mode accent
+  lightPrimary: string; // contrast-tuned light mode primary
+  lightAccent: string; // contrast-tuned light mode accent
+}
+
+export const THEME_PRESETS: ReadonlyArray<ThemePresetDefinition> = [
+  {
+    name: "Archival Brass",
+    primary: "oklch(0.76 0.155 68)",
+    accent: "oklch(0.70 0.11 200)",
+    lightPrimary: "oklch(0.46 0.145 60)",
+    lightAccent: "oklch(0.39 0.095 202)",
+  },
+  {
+    name: "Steel Teal",
+    primary: "oklch(0.70 0.11 200)",
+    accent: "oklch(0.76 0.155 68)",
+    lightPrimary: "oklch(0.39 0.095 202)",
+    lightAccent: "oklch(0.46 0.145 60)",
+  },
+  {
+    name: "Botanical Green",
+    primary: "oklch(0.70 0.14 155)",
+    accent: "oklch(0.70 0.11 200)",
+    lightPrimary: "oklch(0.39 0.125 156)",
+    lightAccent: "oklch(0.39 0.095 202)",
+  },
+  {
+    name: "Vermilion Ink",
+    primary: "oklch(0.63 0.19 25)",
+    accent: "oklch(0.76 0.155 68)",
+    lightPrimary: "oklch(0.45 0.18 24)",
+    lightAccent: "oklch(0.46 0.145 60)",
+  },
+];
+
 const THEME_DEFAULT: ThemeSettings = { 
   preset: "Archival Brass",
   mode: "dark",
@@ -127,26 +166,51 @@ export function useThemeSettings() {
   useEffect(() => {
     const root = document.documentElement;
     
+    const presetDef = THEME_PRESETS.find((p) => p.name === theme.preset);
+
     // Apply mode
     if (theme.mode === "light") {
       root.classList.add("light");
       root.classList.remove("dark");
+
+      const lightPrimary = presetDef?.lightPrimary;
+      const lightAccent = presetDef?.lightAccent;
+      if (lightPrimary) {
+        root.style.setProperty("--primary", lightPrimary);
+        root.style.setProperty("--sidebar-primary", lightPrimary);
+        root.style.setProperty("--ring", lightPrimary);
+        root.style.setProperty("--sidebar-ring", lightPrimary);
+        root.style.setProperty("--cyan", lightPrimary);
+      } else {
+        root.style.removeProperty("--primary");
+        root.style.removeProperty("--sidebar-primary");
+        root.style.removeProperty("--ring");
+        root.style.removeProperty("--sidebar-ring");
+        root.style.removeProperty("--cyan");
+      }
+      if (lightAccent) {
+        root.style.setProperty("--accent", lightAccent);
+        root.style.setProperty("--violet", lightAccent);
+      } else {
+        root.style.removeProperty("--accent");
+        root.style.removeProperty("--violet");
+      }
     } else {
       root.classList.add("dark");
       root.classList.remove("light");
-    }
 
-    // Apply color variables if they exist
-    if (theme.primaryColor) {
-      root.style.setProperty("--primary", theme.primaryColor);
-      root.style.setProperty("--sidebar-primary", theme.primaryColor);
-      root.style.setProperty("--ring", theme.primaryColor);
-      root.style.setProperty("--sidebar-ring", theme.primaryColor);
-      root.style.setProperty("--cyan", theme.primaryColor);
-    }
-    if (theme.accentColor) {
-      root.style.setProperty("--accent", theme.accentColor);
-      root.style.setProperty("--violet", theme.accentColor);
+      // Preserve exact dark-theme preset overrides
+      if (theme.primaryColor) {
+        root.style.setProperty("--primary", theme.primaryColor);
+        root.style.setProperty("--sidebar-primary", theme.primaryColor);
+        root.style.setProperty("--ring", theme.primaryColor);
+        root.style.setProperty("--sidebar-ring", theme.primaryColor);
+        root.style.setProperty("--cyan", theme.primaryColor);
+      }
+      if (theme.accentColor) {
+        root.style.setProperty("--accent", theme.accentColor);
+        root.style.setProperty("--violet", theme.accentColor);
+      }
     }
   }, [theme]);
 

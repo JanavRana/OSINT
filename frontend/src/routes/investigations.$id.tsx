@@ -421,13 +421,7 @@ function Detail() {
     (c) => c.status === "success" || c.status === "failed"
   ).length;
   const derivedProgress =
-    execute.data?.statistics
-      ? Math.round(
-          (execute.data.statistics.successfulConnectors /
-            Math.max(execute.data.statistics.executedConnectors, 1)) *
-            100
-        )
-      : totalConnectors > 0
+    totalConnectors > 0
       ? Math.round((doneConnectors / totalConnectors) * 100)
       : invRes.data?.progress ?? 0;
 
@@ -441,11 +435,11 @@ function Detail() {
             title="This case record does not exist"
             description={`No investigation matches ID: ${id}.`}
             action={
-              <Link to="/investigations">
-                <Button size="sm" variant="secondary" className="gap-1.5 text-xs font-mono">
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> ALL_CASES
-                </Button>
-              </Link>
+              <Button asChild size="sm" variant="secondary" className="gap-1.5 text-xs font-mono rounded-[2px]">
+                <Link to="/investigations">
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> All Cases
+                </Link>
+              </Button>
             }
           />
         </AppShell>
@@ -458,16 +452,16 @@ function Detail() {
             title={inv.name}
             subtitle={
               <span className="font-mono text-xs">
-                CASE_ID: {inv.id} · SEED_TARGET: <strong className="text-foreground">{inv.target || "—"}</strong>
+                {inv.id} · Seed: <strong className="text-foreground">{inv.target || "—"}</strong>
               </span>
             }
             actions={
               <div className="flex items-center gap-2">
-                <Link to="/investigations">
-                  <Button variant="ghost" size="sm" className="gap-1 text-xs font-mono">
-                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> ALL_CASES
-                  </Button>
-                </Link>
+                <Button asChild variant="ghost" size="sm" className="gap-1 text-xs font-mono rounded-[2px]">
+                  <Link to="/investigations">
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Registry
+                  </Link>
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -538,132 +532,119 @@ function Detail() {
               </Card>
             )}
 
-            {/* Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-              {/* Main overview card */}
-              <div
-                className="p-4 rounded-md border border-border bg-surface lg:col-span-3 shadow-[var(--shadow-elev)]"
-              >
-                <div className="flex flex-wrap items-center gap-2 pb-3 border-b border-border/40">
+            {/* Case File Overview Strip (open-canvas hairline ledger, zero hardcoded cyan/violet) */}
+            <section className="pb-6 border-b border-border grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-y-6 lg:gap-y-0">
+              <div className="lg:pr-8 lg:border-r lg:border-border">
+                <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-border/60">
                   <StatusBadge status={inv.status} />
-                  <SeverityBadge severity={inv.severity} />
+                  {inv.hasSeverity !== false && <SeverityBadge severity={inv.severity} />}
                   {inv.tags.map((t) => (
                     <span
                       key={t}
-                      className="text-[10px] font-mono px-2 py-0.5 rounded-sm bg-primary/8 text-primary/80 border border-primary/20"
+                      className="text-[11px] font-mono px-2 py-0.5 rounded-[2px] bg-surface-2 text-muted-foreground border border-border"
                     >
                       #{t}
                     </span>
                   ))}
-                  <div className="ml-auto text-[11px] font-mono text-muted-foreground">
-                    Analyst: <span className="text-foreground font-medium">{inv.owner}</span>
-                    <span className="mx-1.5 opacity-40">·</span>
+                  <div className="ml-auto text-[11px] font-mono text-muted-foreground tabular-nums">
                     Updated {fmtDate(inv.updatedAt)}
                   </div>
                 </div>
 
-                {/* Metric chips */}
-                <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 font-mono">
-                  {[
-                    {
-                      label: "PROGRESS",
-                      value: `${derivedProgress}%`,
-                      accent: "oklch(0.68 0.18 230)",
-                      bg: "oklch(0.68 0.18 230 / 0.08)",
-                    },
-                    {
-                      label: "IDENTIFIERS",
-                      value: identifiersRes.data?.length ?? inv.identifiers,
-                      accent: "oklch(0.65 0.20 285)",
-                      bg: "oklch(0.65 0.20 285 / 0.08)",
-                    },
-                    {
-                      label: "CONNECTORS",
-                      value: connectorsRes.data?.length ?? inv.connectors,
-                      accent: "oklch(0.70 0.18 148)",
-                      bg: "oklch(0.70 0.18 148 / 0.08)",
-                    },
-                    {
-                      label: "CREATED",
-                      value: fmtDate(inv.createdAt),
-                      accent: "oklch(0.55 0.012 255)",
-                      bg: "oklch(1 0 0 / 0.03)",
-                    },
-                  ].map((m) => (
-                    <div
-                      key={m.label}
-                      className="p-2.5 rounded-md border border-border/70 bg-surface-2/60"
-                    >
-                      <div
-                        className="text-[11px] uppercase tracking-wider font-semibold"
-                        style={{ color: m.accent }}
-                      >
-                        {m.label}
-                      </div>
-                      <div className="text-sm font-bold text-foreground mt-1 tabular-nums">{m.value}</div>
-                    </div>
-                  ))}
-                </div>
+                {/* Hairline-divided case metrics */}
+                <dl className="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border pt-4 font-mono">
+                  <div className="py-2 md:py-0 md:pr-4">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Completion</dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{derivedProgress}%</dd>
+                  </div>
+                  <div className="py-2 md:py-0 md:px-4">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Identifiers</dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums text-accent">
+                      {identifiersRes.data?.length ?? 0}
+                    </dd>
+                  </div>
+                  <div className="py-2 md:py-0 md:px-4">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Connectors</dt>
+                    <dd className="mt-1 text-2xl font-semibold tabular-nums text-success">
+                      {connectorsRes.data?.length ?? 0}
+                    </dd>
+                  </div>
+                  <div className="py-2 md:py-0 md:pl-4">
+                    <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Created</dt>
+                    <dd className="mt-2 text-xs font-medium tabular-nums text-foreground">
+                      {fmtDate(inv.createdAt)}
+                    </dd>
+                  </div>
+                </dl>
 
-                {/* Progress bar */}
-                <div className="mt-3.5">
+                {/* Crisp 2px completion meter */}
+                <div className="mt-5">
                   <div
-                    className="h-1.5 rounded-full overflow-hidden"
-                    style={{ background: "var(--track)" }}
+                    className="h-[3px] w-full overflow-hidden bg-[var(--track)]"
+                    role="progressbar"
+                    aria-label="Investigation completion"
+                    aria-valuenow={derivedProgress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
                   >
                     <div
-                      className="h-full rounded-full transition-all duration-700"
-                      style={{
-                        width: `${derivedProgress}%`,
-                        background: derivedProgress === 100
-                          ? "linear-gradient(90deg, oklch(0.70 0.18 148), oklch(0.68 0.18 230))"
-                          : "linear-gradient(90deg, oklch(0.68 0.18 230), oklch(0.65 0.20 285))",
-                        boxShadow: derivedProgress > 5
-                          ? "0 0 8px oklch(0.68 0.18 230 / 0.5)"
-                          : "none",
-                      }}
+                      className={cn(
+                        "h-full transition-all duration-500",
+                        inv.status === "failed"
+                          ? "bg-destructive"
+                          : derivedProgress === 100
+                            ? "bg-success"
+                            : "bg-primary",
+                      )}
+                      style={{ width: `${derivedProgress}%` }}
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Jump links card */}
-              <div className="p-4 rounded-md border border-border bg-surface shadow-[var(--shadow-elev)]">
-                <h3 className="text-[10px] font-mono font-bold uppercase tracking-widest text-muted-foreground/70 pb-2 border-b border-border/40">
-                  Quick Nav
-                </h3>
-                <div className="mt-2 space-y-0.5">
-                  {jumpLinks.map((l) => (
-                    <Link
-                      key={l.label}
-                      to={l.to}
-                      className="group flex items-center gap-2.5 p-2 rounded-md hover:bg-surface-2 text-xs font-mono text-muted-foreground hover:text-foreground transition-all duration-200"
-                    >
-                      <l.icon
-                        className="h-3.5 w-3.5 text-primary/70 shrink-0 group-hover:text-primary transition-colors"
-                        aria-hidden="true"
-                      />
-                      {l.label}
-                    </Link>
-                  ))}
+              {/* Open-canvas Jump Links */}
+              <div className="lg:pl-8 flex flex-col justify-between">
+                <div>
+                  <h2 className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground pb-3 border-b border-border/60">
+                    Open In View
+                  </h2>
+                  <div className="mt-2 grid grid-cols-2 gap-1">
+                    {jumpLinks.map((l) => (
+                      <Link
+                        key={l.label}
+                        to={l.to}
+                        className="group flex items-center gap-2 py-2 px-2.5 rounded-[2px] hover:bg-surface text-xs font-mono text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                      >
+                        <l.icon
+                          className="h-3.5 w-3.5 text-primary shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{l.label}</span>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
+                <p className="mt-4 text-[11px] font-mono text-muted-foreground">
+                  Failed connectors stay isolated from completed observations.
+                </p>
               </div>
-            </div>
+            </section>
 
-            {/* Tabs */}
-            <Tabs defaultValue="identifiers" className="mt-4">
-              <TabsList
-                className="border border-border/60 h-9 p-0.5 rounded-md font-mono text-xs gap-0.5"
-                style={{ background: "oklch(1 0 0 / 0.03)" }}
-              >
-                <TabsTrigger value="identifiers" className="h-8 text-xs rounded-sm px-3 data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-elev)]">
+            {/* Underline Tabs */}
+            <Tabs defaultValue="identifiers" className="mt-6">
+              <TabsList className="h-auto p-0 bg-transparent border-b border-border rounded-none w-full justify-start gap-6 font-mono text-xs">
+                <TabsTrigger value="identifiers" className="h-9 px-0 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground">
                   Identifiers ({identifiersRes.data?.length ?? 0})
                 </TabsTrigger>
-                <TabsTrigger value="connectors" className="h-8 text-xs rounded-sm px-3 data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-elev)]">
+                <TabsTrigger value="connectors" className="h-9 px-0 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground">
                   Connectors ({connectorsRes.data?.length ?? 0})
                 </TabsTrigger>
-                <TabsTrigger value="execution" className="h-8 text-xs rounded-sm px-3 data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-elev)]">Execution Log</TabsTrigger>
-                <TabsTrigger value="activity" className="h-8 text-xs rounded-sm px-3 data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-[var(--shadow-elev)]">Activity</TabsTrigger>
+                <TabsTrigger value="execution" className="h-9 px-0 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground">
+                  Execution Log
+                </TabsTrigger>
+                <TabsTrigger value="activity" className="h-9 px-0 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none text-muted-foreground">
+                  Activity
+                </TabsTrigger>
               </TabsList>
 
               {/* Identifiers tab */}

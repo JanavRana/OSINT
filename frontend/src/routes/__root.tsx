@@ -11,7 +11,6 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import ImpeccableLiveRoot from '../impeccable/ImpeccableLiveRoot';
 
 function NotFoundComponent() {
   return (
@@ -119,21 +118,36 @@ function RootShell({ children }: { children: ReactNode }) {
                   if (theme.mode === 'light') {
                     root.classList.add('light');
                     root.classList.remove('dark');
+                    var lightPresets = {
+                      'Archival Brass': ['oklch(0.46 0.145 60)', 'oklch(0.39 0.095 202)'],
+                      'Steel Teal': ['oklch(0.39 0.095 202)', 'oklch(0.46 0.145 60)'],
+                      'Botanical Green': ['oklch(0.39 0.125 156)', 'oklch(0.39 0.095 202)'],
+                      'Vermilion Ink': ['oklch(0.45 0.18 24)', 'oklch(0.46 0.145 60)']
+                    };
+                    var lp = lightPresets[theme.preset];
+                    if (lp) {
+                      root.style.setProperty('--primary', lp[0]);
+                      root.style.setProperty('--sidebar-primary', lp[0]);
+                      root.style.setProperty('--ring', lp[0]);
+                      root.style.setProperty('--sidebar-ring', lp[0]);
+                      root.style.setProperty('--cyan', lp[0]);
+                      root.style.setProperty('--accent', lp[1]);
+                      root.style.setProperty('--violet', lp[1]);
+                    }
                   } else {
                     root.classList.add('dark');
                     root.classList.remove('light');
-                  }
-                  
-                  if (theme.primaryColor) {
-                    root.style.setProperty('--primary', theme.primaryColor);
-                    root.style.setProperty('--sidebar-primary', theme.primaryColor);
-                    root.style.setProperty('--ring', theme.primaryColor);
-                    root.style.setProperty('--sidebar-ring', theme.primaryColor);
-                    root.style.setProperty('--cyan', theme.primaryColor);
-                  }
-                  if (theme.accentColor) {
-                    root.style.setProperty('--accent', theme.accentColor);
-                    root.style.setProperty('--violet', theme.accentColor);
+                    if (theme.primaryColor) {
+                      root.style.setProperty('--primary', theme.primaryColor);
+                      root.style.setProperty('--sidebar-primary', theme.primaryColor);
+                      root.style.setProperty('--ring', theme.primaryColor);
+                      root.style.setProperty('--sidebar-ring', theme.primaryColor);
+                      root.style.setProperty('--cyan', theme.primaryColor);
+                    }
+                    if (theme.accentColor) {
+                      root.style.setProperty('--accent', theme.accentColor);
+                      root.style.setProperty('--violet', theme.accentColor);
+                    }
                   }
                 } catch (e) {}
               })();
@@ -143,9 +157,6 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        {/* impeccable-live-tanstack-start */}
-        <ImpeccableLiveRoot />
-        {/* impeccable-live-tanstack-end */}
         <Scripts />
       </body>
     </html>

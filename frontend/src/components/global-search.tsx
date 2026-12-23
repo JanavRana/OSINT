@@ -272,7 +272,7 @@ export function GlobalSearch() {
           id="global-search-results"
           role="listbox"
           aria-label="Search results"
-          className="absolute top-full mt-1.5 left-0 right-0 bg-surface border border-border rounded-sm shadow-2xl max-h-96 overflow-y-auto z-50 font-mono text-xs"
+          className="absolute top-full mt-1.5 left-0 right-0 bg-popover border border-border rounded-[2px] max-h-96 overflow-y-auto z-50 font-mono text-xs"
         >
           {isLoading && (
             <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 p-3 text-muted-foreground">

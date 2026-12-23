@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
+  THEME_PRESETS,
   useNotificationPrefs,
   useThemeSettings,
 } from "@/hooks/use-settings";
@@ -17,21 +18,16 @@ export const Route = createFileRoute("/settings")({
   component: Settings,
 });
 
-const themePresets: ReadonlyArray<{ name: string; primary: string; accent: string }> = [
-  { name: "Archival Brass", primary: "oklch(0.76 0.155 68)", accent: "oklch(0.70 0.11 200)" },
-  { name: "Steel Teal", primary: "oklch(0.70 0.11 200)", accent: "oklch(0.76 0.155 68)" },
-  { name: "Botanical Green", primary: "oklch(0.70 0.14 155)", accent: "oklch(0.70 0.11 200)" },
-  { name: "Vermilion Ink", primary: "oklch(0.63 0.19 25)", accent: "oklch(0.76 0.155 68)" },
-];
+const themePresets = THEME_PRESETS;
 
 function ProfileSection() {
   const user = getUser();
 
   return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center gap-2 pb-2 border-b border-border/60 mb-3">
+    <section className="pb-8 border-b border-border space-y-4">
+      <div className="flex items-center gap-2">
         <User className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Analyst Credentials</h3>
+        <h2 className="font-display text-sm font-semibold text-foreground">Account</h2>
       </div>
       
       {user ? (
@@ -72,7 +68,7 @@ function ProfileSection() {
           No session active. Please authenticate.
         </div>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -93,10 +89,10 @@ function AppearanceSection() {
   };
 
   return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center gap-2 pb-2 border-b border-border/60 mb-3">
+    <section className="pb-8 border-b border-border space-y-5">
+      <div className="flex items-center gap-2">
         <Palette className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Console Theme & Accent</h3>
+        <h2 className="font-display text-sm font-semibold text-foreground">Appearance & Palette</h2>
       </div>
       
       {/* Mode choice */}
@@ -130,8 +126,10 @@ function AppearanceSection() {
       <div>
         <Label className="text-xs font-mono text-muted-foreground uppercase">Accent Preset</Label>
         <div className="mt-1.5 grid grid-cols-2 md:grid-cols-4 gap-2 font-mono text-xs" role="group" aria-label="Accent color preset">
-          {themePresets.map(({ name, primary, accent }) => {
+          {themePresets.map(({ name, primary, accent, lightPrimary, lightAccent }) => {
             const active = theme.preset === name;
+            const swatchPrimary = mode === "light" ? lightPrimary : primary;
+            const swatchAccent = mode === "light" ? lightAccent : accent;
             return (
               <button
                 key={name}
@@ -145,15 +143,15 @@ function AppearanceSection() {
                   {active && <Check className="h-3 w-3 text-primary shrink-0" aria-hidden="true" />}
                 </div>
                 <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
-                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: primary }} />
-                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: accent }} />
+                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: swatchPrimary }} />
+                  <span className="h-2.5 w-2.5 rounded-full border border-border/50" style={{ background: swatchAccent }} />
                 </div>
               </button>
             );
           })}
         </div>
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -167,16 +165,16 @@ function NotificationsSection() {
   };
 
   return (
-    <Card className="p-4 border-border bg-surface rounded-md">
-      <div className="flex items-center gap-2 pb-2 border-b border-border/60 mb-3">
+    <section className="space-y-4">
+      <div className="flex items-center gap-2">
         <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="font-display text-xs font-bold uppercase tracking-wider text-foreground">Notification Preferences</h3>
+        <h2 className="font-display text-sm font-semibold text-foreground">Notifications</h2>
       </div>
       
-      <div className="flex items-center justify-between p-3 rounded-sm bg-surface-2 border border-border">
+      <div className="flex items-center justify-between gap-4 py-3">
         <div>
-          <div className="text-xs font-semibold text-foreground font-sans">In-App Investigation Notifications</div>
-          <div className="text-[11px] font-mono text-muted-foreground mt-0.5">
+          <div className="text-sm font-medium text-foreground">In-App Investigation Notifications</div>
+          <div className="text-xs text-muted-foreground mt-0.5">
             Show local in-app updates when investigation actions complete or fail
           </div>
         </div>
@@ -186,7 +184,7 @@ function NotificationsSection() {
           aria-label="Toggle in-app notifications"
         />
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -196,7 +194,7 @@ function Settings() {
       title="Settings" 
       subtitle="Account details, workspace theme, and in-app notification preferences"
     >
-      <div className="max-w-3xl space-y-3">
+      <div className="max-w-3xl space-y-8">
         <ProfileSection />
         <AppearanceSection />
         <NotificationsSection />
