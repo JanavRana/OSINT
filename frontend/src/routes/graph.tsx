@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
@@ -19,6 +21,9 @@ import { getBrand, parseUrl, PLATFORM_BRANDS } from "@/components/ui/website-pro
 import type { GraphData, GraphEdge, GraphNode, GraphNodeType } from "@/types/domain";
 
 export const Route = createFileRoute("/graph")({
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
+  },
   head: () => ({ meta: [{ title: "Graph View — IntelWeave" }] }),
   component: Graph,
 });

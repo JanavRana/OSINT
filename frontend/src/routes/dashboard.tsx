@@ -1,5 +1,6 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,8 +28,8 @@ import { fmtDate } from "@/lib/format";
 import type { AsyncResource, Connector, Identifier, Investigation } from "@/types/domain";
 
 export const Route = createFileRoute("/dashboard")({
-  beforeLoad: () => {
-    if (!isAuthenticated()) throw redirect({ to: "/auth" });
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
   },
   head: () => ({
     meta: [

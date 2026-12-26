@@ -96,7 +96,7 @@ export function useLogout() {
   return useCallback(async () => {
     await getDataProvider().logout();
     clearAuth();
-    navigate({ to: "/auth" });
+    navigate({ to: "/" });
   }, [navigate]);
 }
 

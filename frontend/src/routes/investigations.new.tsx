@@ -1,5 +1,6 @@
-import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { useState, useEffect, useMemo } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,8 @@ import { cn } from "@/lib/utils";
 import type { IdentifierType, Severity } from "@/types/domain";
 
 export const Route = createFileRoute("/investigations/new")({
-  beforeLoad: () => {
-    if (!isAuthenticated()) throw redirect({ to: "/auth" });
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
   },
   head: () => ({ meta: [{ title: "New Investigation — IntelWeave" }] }),
   component: New,

@@ -12,6 +12,7 @@
 import axios, { type AxiosError, type AxiosInstance } from "axios";
 import type { ApiError } from "@/types/domain";
 import { clearAuth, getToken } from "@/lib/auth";
+import { buildAuthLandingUrl } from "@/lib/auth-redirect";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 const TIMEOUT = 30000; // 30 seconds
@@ -92,11 +93,14 @@ function createClient(): AxiosInstance {
   client.interceptors.response.use(
     (response) => response,
     (error: AxiosError) => {
-      // On 401 clear local auth and redirect to /auth ONLY if not on /auth page
+      // On 401 clear local auth and reopen the landing auth modal preserving destination
       if (error.response?.status === 401) {
-        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/auth")) {
+        if (typeof window !== "undefined") {
+          const { pathname, search } = window.location;
           clearAuth();
-          window.location.href = "/auth";
+          if (pathname !== "/" && !pathname.startsWith("/auth")) {
+            window.location.href = buildAuthLandingUrl(`${pathname}${search}`);
+          }
         }
       }
 

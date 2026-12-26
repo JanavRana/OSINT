@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { createFileRoute, redirect, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { AppShell } from "@/components/app-shell";
 
 import { StatusBadge, SeverityBadge } from "@/components/badges";
@@ -27,8 +28,8 @@ import {
 import type { Connector, Identifier, IdentifierType } from "@/types/domain";
 
 export const Route = createFileRoute("/investigations/$id")({
-  beforeLoad: () => {
-    if (!isAuthenticated()) throw redirect({ to: "/auth" });
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
   },
   head: ({ params }) => ({ meta: [{ title: `${params.id} — IntelWeave` }] }),
   component: Detail,

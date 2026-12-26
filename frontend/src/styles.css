@@ -242,3 +242,235 @@
     animation: none;
   }
 }
+
+/* ── Public Landing Page: Scoped Dark Editorial Surface & Motion ─────────────
+   Keeps the public entry experience locked to Matte Graphite + Signal Brass +
+   restrained Steel Teal without mutating the user's saved app theme. */
+
+.landing-dark {
+  color-scheme: dark;
+  --background: oklch(0.115 0.004 75);
+  --foreground: oklch(0.955 0.005 75);
+  --surface: oklch(0.145 0.004 75);
+  --surface-2: oklch(0.18 0.005 75);
+  --surface-3: oklch(0.22 0.006 75);
+  --card: oklch(0.145 0.004 75);
+  --card-foreground: oklch(0.955 0.005 75);
+  --popover: oklch(0.135 0.004 75);
+  --popover-foreground: oklch(0.955 0.005 75);
+  --primary: oklch(0.76 0.155 68);
+  --primary-foreground: oklch(0.11 0.01 68);
+  --secondary: oklch(0.20 0.005 75);
+  --secondary-foreground: oklch(0.92 0.005 75);
+  --muted: oklch(0.18 0.005 75);
+  --muted-foreground: oklch(0.68 0.008 75);
+  --accent: oklch(0.70 0.11 200);
+  --accent-foreground: oklch(0.98 0.003 75);
+  --destructive: oklch(0.63 0.19 25);
+  --destructive-foreground: oklch(0.98 0.003 75);
+  --border: oklch(0.26 0.005 75);
+  --input: oklch(0.185 0.005 75);
+  --ring: oklch(0.76 0.155 68);
+  --cyan: oklch(0.70 0.11 200);
+  --violet: oklch(0.76 0.155 68);
+  --success: oklch(0.70 0.14 155);
+  --warning: oklch(0.78 0.15 78);
+  --high: oklch(0.69 0.17 42);
+  --track: oklch(1 0 0 / 0.10);
+  --grid-dot: oklch(1 0 0 / 0.04);
+  --sidebar: oklch(0.095 0.004 75);
+  --sidebar-border: oklch(0.22 0.005 75);
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+@keyframes iw-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes iw-draw-edge {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes iw-node-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes iw-row-populate {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes iw-scan-rule {
+  from {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+@keyframes iw-signal-dash {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.iw-enter-up {
+  animation: iw-enter-up 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-draw-edge {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: iw-draw-edge 720ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-node-appear {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iw-node-appear 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-row-populate {
+  animation: iw-row-populate 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-scan-rule {
+  animation: iw-scan-rule 540ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-signal-flow {
+  stroke-dasharray: 4 8;
+  animation: iw-signal-dash 1800ms linear infinite;
+}
+
+.iw-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 560ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 560ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.iw-reveal[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Auth Modal Overlay Transitions ────────────────────────────────────────── */
+
+@keyframes iw-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iw-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes iw-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes iw-modal-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+.iw-modal-overlay[data-state="open"] {
+  animation: iw-overlay-in 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-modal-overlay[data-state="closed"] {
+  animation: iw-overlay-out 150ms ease-in both;
+}
+
+.iw-modal-panel[data-state="open"] {
+  animation: iw-modal-in 230ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.iw-modal-panel[data-state="closed"] {
+  animation: iw-modal-out 150ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iw-enter-up,
+  .iw-draw-edge,
+  .iw-node-appear,
+  .iw-row-populate,
+  .iw-scan-rule,
+  .iw-signal-flow,
+  .iw-modal-overlay[data-state="open"],
+  .iw-modal-overlay[data-state="closed"],
+  .iw-modal-panel[data-state="open"],
+  .iw-modal-panel[data-state="closed"] {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
+
+  .iw-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

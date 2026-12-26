@@ -7,13 +7,17 @@ import { AsyncBoundary, EmptyState } from "@/components/states";
 import { StatusBadge } from "@/components/badges";
 import { formatConfidencePercent } from "@/components/confidence-bar";
 import { useInvestigations } from "@/hooks/use-osint-data";
-import { getUser } from "@/lib/auth";
+import { getUser, isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { getDataProvider } from "@/lib/api/data-provider";
 import { cn } from "@/lib/utils";
 import { Identifier } from "@/types/domain";
 import { ReconstructedProfileCard } from "@/components/ui/website-profile-card";
 
 export const Route = createFileRoute("/identity")({
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
+  },
   head: () => ({ meta: [{ title: "Identity Profile — IntelWeave" }] }),
   component: Identity,
 });

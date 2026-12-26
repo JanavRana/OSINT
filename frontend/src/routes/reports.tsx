@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { Card } from "@/components/ui/card";
@@ -22,6 +24,9 @@ import { fmtDate } from "@/lib/format";
 import type { Investigation } from "@/types/domain";
 
 export const Route = createFileRoute("/reports")({
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
+  },
   head: () => ({ meta: [{ title: "Reports — IntelWeave" }] }),
   component: ReportsPage,
 });

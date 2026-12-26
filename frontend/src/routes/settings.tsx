@@ -10,10 +10,14 @@ import {
   useNotificationPrefs,
   useThemeSettings,
 } from "@/hooks/use-settings";
-import { getUser } from "@/lib/auth";
+import { getUser, isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { Palette, User, Bell, Check, Sun, Moon, Mail, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/settings")({
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
+  },
   head: () => ({ meta: [{ title: "Settings — IntelWeave" }] }),
   component: Settings,
 });

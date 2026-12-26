@@ -1,4 +1,4 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState, useCallback } from "react";
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge, SeverityBadge } from "@/components/badges";
@@ -10,13 +10,14 @@ import { AsyncBoundary, EmptyState } from "@/components/states";
 import { useInvestigations, useDeleteInvestigation } from "@/hooks/use-osint-data";
 import { fmtDate } from "@/lib/format";
 import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { cn } from "@/lib/utils";
 import { ConfirmationModal } from "@/components/ui/confirmation-modal";
 import type { Investigation, InvestigationStatus, Severity } from "@/types/domain";
 
 export const Route = createFileRoute("/investigations/")({
-  beforeLoad: () => {
-    if (!isAuthenticated()) throw redirect({ to: "/auth" });
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
   },
   head: () => ({ meta: [{ title: "Investigations — IntelWeave" }] }),
   component: List,

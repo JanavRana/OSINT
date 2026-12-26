@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isAuthenticated } from "@/lib/auth";
+import { redirectToAuthModal } from "@/lib/auth-redirect";
 import { useMemo, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { SeverityBadge } from "@/components/badges";
@@ -17,6 +19,9 @@ import type { TimelineChannel, TimelineEvent } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/timeline")({
+  beforeLoad: ({ location }) => {
+    if (!isAuthenticated()) redirectToAuthModal(location);
+  },
   head: () => ({ meta: [{ title: "Timeline — IntelWeave" }] }),
   component: Timeline,
 });
